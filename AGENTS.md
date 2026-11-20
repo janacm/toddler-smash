@@ -483,3 +483,5 @@ If you change mash-tolerance behaviour, raise the key count in
   what can't be, troubleshooting, building, how the lock works.
 - [docs/playtesting.md](docs/playtesting.md) — observational protocol, rubrics,
   pacing benchmarks, and session logging template for child playtesting (2- and 4-year-olds).
+- [docs/feedback.md](docs/feedback.md) — dated playtest observations from real
+  sessions with the kids, with a template for adding more.
