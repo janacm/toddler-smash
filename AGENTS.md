@@ -50,11 +50,15 @@ npm run test:rust  # desktop keyboard-lock rules (cargo test)
 away once the game loads. Then it mashes Smash in Daytime (`latest.png`), taps the child's piano
 button and plays it (`piano.png`), scribbles in Drawing (`drawing.png`, and
 `drawing-faded.png` 6s later), taps Dance and makes the human dancer move
-(`dance.png`), opens the grown-up panel (`panel.png`), then
-switches to Bedtime + Smash and mashes again (`bedtime.png`). Then a 390×844
+(`dance.png`), verifies the top-right **Parents** button ignores quick clicks,
+captures a mid-hold progress bar (`parent-button-hold.png`), and opens the
+Parents section with a real 3-second click-and-hold (`panel.png`), then
+switches to Bedtime + Smash, closes via Escape hold, and mashes again (`bedtime.png`). Then a 390×844
 touch phone taps around (`mobile.png`), switches to piano (`mobile-piano.png`),
 draws with two fingers (`mobile-drawing.png`), dances (`mobile-dance.png`),
-and opens the panel with a real two-finger corner hold (`mobile-panel.png`). **Read the screenshots.** A
+opens the Parents section with a 3-second touch-and-hold on the top-right
+Parents button (`mobile-panel.png`), and closes it with a real two-finger
+corner hold. **Read the screenshots.** A
 visual change cannot be verified from a diff. **Mobile element obstruction
 verification**: Whenever making visual changes, always verify mobile viewports
 (e.g. iPhone 390×844 portrait) using headless screenshots (`mobile*.png`,
@@ -107,8 +111,9 @@ src/
   input.ts           logical PlayAction before cosmetic limits; shortcut defense
   gestures.ts        two-finger corner hold (the touch way into the panel)
   switcher.ts        the child's round sub-game buttons, top-right
-  switcherLayout.ts  pure responsive button geometry & safe-area fit (unit-tested)
-  parentPanel.ts     the grown-up panel: tappable buttons, scales to fit
+  switcherLayout.ts  pure top-right Parents button & mode-switcher geometry + safe-area fit (unit-tested)
+  parentButton.ts    subtle top-right click/touch-and-hold "Parents" button with wall-clock progress
+  parentPanel.ts     the Parents section: tappable buttons, scales to fit
   explainers.ts      pure explainer metadata for all sub-games & levels (unit-tested)
   explainerBanner.ts aesthetic translucent on-screen explainer banner
   explainerBannerLayout.ts pure mobile corridor calculation (unit-tested)
@@ -279,9 +284,13 @@ Breaking these breaks the actual requirement, so don't "clean them up":
 - **Ignore `ev.repeat` in keydown.** A held key fires ~30x/sec; a forearm on the
   keyboard should produce one burst per key, then quiet.
 - **No new scenes, menus, or modal states** without a way out that a
-  non-reader can find. The grown-up panel (hold Escape 3s, or hold the
-  top-left and bottom-right corners 3s on touch) is the one exception and
-  it's deliberately hard to reach by accident.
+  non-reader can find. The Parents section (hold the top-right **Parents** button
+  for 3s, hold Escape 3s, or hold the top-left and bottom-right corners 3s on
+  touch) is the one exception and it's deliberately hard to reach by accident.
+  The top-right Parents button stays visible even when `childCanSwitch` is off,
+  hides while `ParentPanel` is open, uses real wall-clock timing for hold progress
+  (unaffected by Bedtime `timeScale`), and shares layout math in `switcherLayout.ts`
+  so it stays disjoint from `ModeSwitcher`, `#edge-logo`, and puzzle buttons.
 - **Draw or synthesize game assets in code.** Scratch-card illustrations may
   use reviewed, licensed SVGs under `src/discovery/art/`. Keep them bundled
   for offline play and record their source and license in `docs/scratch-art.md`.
@@ -429,6 +438,7 @@ certificate store import and Microsoft Trusted Signing via
 | "letters should do X" | `src/toys/letterPop.ts` |
 | "stop key X doing a browser thing" | `src/input.ts` |
 | "the grown-up menu should have X" | `src/parentPanel.ts` + `PlayScene.runPanelAction` |
+| "top-right Parents button / hold UI" | `src/switcherLayout.ts`, `src/parentButton.ts`, `src/input.ts` |
 | "text explainers / level guide" | `src/explainers.ts`, `src/explainerBanner.ts`, `src/explainerBannerLayout.ts`, `src/parentPanel.ts` |
 | "idle hint timing / firefly shake / arrows" | `src/config.ts` → `hints`, `src/hints.ts`, `src/challenges/controller.ts` |
 | "looks wrong on a phone" | `safeArea.ts`, `config.ts` → `piano`, then `mobile*.png` |
@@ -449,7 +459,8 @@ value; that's what the screenshots are for. The checks, in order:
    brush / pitch maths, the corner-hold gesture, settings parsing and saving,
    toy routing, the loading splash (mood colours match `index.html`, saved
    mood picked, fades on time or on a press), keyboard and pointer input (repeats ignored, browser shortcuts
-   swallowed, rate limit, both grown-up holds), mood config invariants (panel
+   swallowed, rate limit, Escape/corner/top-right-button holds), top-right
+   non-overlap layout (`switcherLayout.test.ts`), mood config invariants (panel
    keys unique, bedtime calmer than daytime, volume below clipping, pentatonic
    scale), session progression and wrong-answer resets, ordered route closure,
    shared challenge geometry, and capped/cancelled echoes.

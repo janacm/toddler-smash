@@ -97,7 +97,7 @@ export function resolveBannerLayout(
   }
 
   const leftBound = insets.left + 160
-  const rightBound = switcherLeftEdge(width, modeCount, insets) - 14
+  const rightBound = switcherLeftEdge(width, modeCount, insets, height) - 14
   const topRoom = rightBound - leftBound
   const minTopWidth = compact ? 260 : 320
 

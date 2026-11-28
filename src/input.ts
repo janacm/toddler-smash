@@ -10,12 +10,18 @@ export interface PlayAction {
   key?: string
 }
 
+export type ParentHoldEvent = 'start' | 'cancel' | 'complete'
+
 export interface InputHooks {
   /** Runs before cosmetic throttling. Return true when the action was handled. */
   onAction?(action: PlayAction): boolean
   onSmash(e: SmashEvent): void
   onStroke(e: StrokeEvent): void
   onParentEscape(): void
+  /** Return true when a pointer position lies inside the top-right Parents hold button. */
+  isParentButton?(point: Point): boolean
+  /** Notifies visual hold feedback as the top-right Parents button hold starts, cancels, or completes. */
+  onParentHold?(event: ParentHoldEvent): void
 }
 
 /**
@@ -39,6 +45,17 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
   const updateCorners = () => {
     if (!isDiagonalCornerHold(pointers.values(), width(), height())) cornersHeldSince = 0
     else if (cornersHeldSince === 0) cornersHeldSince = performance.now()
+  }
+
+  let buttonHoldPointerId: number | null = null
+  let buttonHeldSince = 0
+  let buttonHoldPoint: Point = { x: 0, y: 0 }
+  const cancelButtonHold = () => {
+    if (buttonHoldPointerId === null) return
+    const wasHolding = buttonHeldSince > 0 && buttonHeldSince < Infinity
+    buttonHoldPointerId = null
+    buttonHeldSince = 0
+    if (wasHolding) hooks.onParentHold?.('cancel')
   }
 
   const width = () => window.innerWidth
@@ -103,12 +120,30 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
 
   const onPointer = (ev: PointerEvent) => {
     ev.preventDefault()
-    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
+    const point = { x: ev.clientX, y: ev.clientY }
+    if (hooks.isParentButton?.(point)) {
+      if (buttonHoldPointerId === null) {
+        buttonHoldPointerId = ev.pointerId
+        buttonHeldSince = performance.now()
+        buttonHoldPoint = point
+        hooks.onParentHold?.('start')
+      }
+      return
+    }
+    pointers.set(ev.pointerId, point)
     updateCorners()
     emit(ev.clientX, ev.clientY, '', 'pointer', ev.pointerId)
   }
 
   const onPointerMove = (ev: PointerEvent) => {
+    if (ev.pointerId === buttonHoldPointerId) {
+      const point = { x: ev.clientX, y: ev.clientY }
+      buttonHoldPoint = point
+      if (buttonHeldSince < Infinity && !hooks.isParentButton?.(point)) {
+        cancelButtonHold()
+      }
+      return
+    }
     if (!pointers.has(ev.pointerId)) return
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY })
     updateCorners()
@@ -116,12 +151,17 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
   }
 
   const onPointerEnd = (ev: PointerEvent) => {
+    if (ev.pointerId === buttonHoldPointerId) {
+      cancelButtonHold()
+      return
+    }
     if (!pointers.delete(ev.pointerId)) return
     updateCorners()
     hooks.onStroke({ pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, phase: 'end' })
   }
 
   const onBlur = () => {
+    cancelButtonHold()
     for (const [pointerId, p] of pointers) hooks.onStroke({ pointerId, ...p, phase: 'end' })
     pointers.clear()
     updateCorners()
@@ -134,11 +174,22 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
     const now = performance.now()
     if (escapeHeldSince > 0 && now - escapeHeldSince >= CONFIG.parentEscape.holdMs) {
       escapeHeldSince = 0
+      cancelButtonHold()
       hooks.onParentEscape()
     }
     if (cornersHeldSince > 0 && now - cornersHeldSince >= CONFIG.parentEscape.holdMs) {
       cornersHeldSince = Infinity
+      cancelButtonHold()
       hooks.onParentEscape()
+    }
+    if (buttonHeldSince > 0 && buttonHeldSince < Infinity && now - buttonHeldSince >= CONFIG.parentEscape.holdMs) {
+      if (hooks.isParentButton?.(buttonHoldPoint)) {
+        buttonHeldSince = Infinity
+        hooks.onParentHold?.('complete')
+        hooks.onParentEscape()
+      } else {
+        cancelButtonHold()
+      }
     }
   }, 120)
 

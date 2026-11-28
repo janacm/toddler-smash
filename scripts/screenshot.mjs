@@ -8,6 +8,7 @@
  *
  * Output lands in shots/ (gitignored).
  */
+import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 import { spawn } from 'node:child_process'
 import { mkdirSync, existsSync, readdirSync } from 'node:fs'
@@ -16,6 +17,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { progressionPass } from './progression-pass.mjs'
 import { animalPass } from './animal-pass.mjs'
 import { holdEscape as holdEscapeOn, holdForPanel, observeGame, waitForRenderFrame } from './browser-helpers.mjs'
+import { computeSwitcherLayout, parentButtonLayout } from '../src/switcherLayout.ts'
 
 // Not vite's default 4173, which other copies of the game may already be
 // serving. --strictPort below makes a clash fail instead of silently
@@ -103,12 +105,13 @@ try {
   // The child's buttons sit top-right, in `MODES` order: smash, piano, drawing,
   // dance. Bump MODE_COUNT when a sub-game is added.
   const MODE_COUNT = 4
-  const button = (i, w) => w < 520
-    ? [w - 20 - 34 - (MODE_COUNT - 1 - i) * 86, 26 + 34]
-    : [w - 26 - 46 - (MODE_COUNT - 1 - i) * 108, 26 + 46]
+  const button = (i, w, h) => {
+    const layout = computeSwitcherLayout(w, MODE_COUNT, undefined, h)
+    return [layout.centers[i], layout.y]
+  }
 
   // Tap the piano button and play across it.
-  await page.mouse.click(...button(1, 1280))
+  await page.mouse.click(...button(1, 1280, 800))
   await sleep(600)
   for (const k of '13579QWERTY0'.split('')) {
     await page.keyboard.press(k)
@@ -129,7 +132,7 @@ try {
 
   // Drawing: a few mouse scribbles, then keys for stickers. A second shot a
   // few seconds later checks the drawing fades.
-  await page.mouse.click(...button(2, 1280))
+  await page.mouse.click(...button(2, 1280, 800))
   await sleep(400)
   const scribble = async (points) => {
     await page.mouse.move(...points[0])
@@ -150,7 +153,7 @@ try {
   await page.screenshot({ path: sibling('drawing-faded') })
 
   // Dance: tap the dance button, press keys and drag to make the human dance.
-  await page.mouse.click(...button(3, 1280))
+  await page.mouse.click(...button(3, 1280, 800))
   await sleep(300)
   for (const k of 'DANCE123'.split('')) {
     await page.keyboard.press(k)
@@ -161,8 +164,29 @@ try {
   await sleep(180)
   await page.screenshot({ path: sibling('dance') })
 
-  // Grown-up panel: hold Escape, switch to Bedtime + Smash, hide it, mash.
-  await holdEscape()
+  // Parents section: quick click stays in play; holding top-right Parents button opens it.
+  const desktopParents = parentButtonLayout(1280, 800)
+  await page.mouse.click(desktopParents.cx, desktopParents.cy)
+  await sleep(150)
+  assert.equal(await page.evaluate(() => window.__smashGame.scene.getScene('play').panel.visible), false)
+
+  await page.mouse.move(desktopParents.cx, desktopParents.cy)
+  await page.mouse.down()
+  await sleep(1500)
+  await waitForRenderFrame(page)
+  await page.screenshot({ path: sibling('parent-button-hold') })
+  await page.mouse.up()
+  await sleep(150)
+  assert.equal(await page.evaluate(() => window.__smashGame.scene.getScene('play').panel.visible), false)
+
+  await holdForPanel(
+    page,
+    async () => {
+      await page.mouse.move(desktopParents.cx, desktopParents.cy)
+      await page.mouse.down()
+    },
+    () => page.mouse.up(),
+  )
   await waitForRenderFrame(page)
   await page.screenshot({ path: sibling('panel') })
   await page.keyboard.press('g')
@@ -224,7 +248,7 @@ try {
     await sleep(500)
     await phone.screenshot({ path: sibling('mobile') })
 
-    await phone.touchscreen.tap(...button(1, W))
+    await phone.touchscreen.tap(...button(1, W, H))
     await sleep(700)
     for (let i = 0; i < 5; i++) {
       await phone.touchscreen.tap(40 + i * 75, 700)
@@ -235,7 +259,7 @@ try {
 
     // Drawing with two fingers at once.
     const cdp = await context.newCDPSession(phone)
-    await phone.touchscreen.tap(...button(2, W))
+    await phone.touchscreen.tap(...button(2, W, H))
     await sleep(500)
     const fingers = (t) => [
       { x: 60 + t * 270, y: 250 + Math.sin(t * 9) * 80, id: 0 },
@@ -250,7 +274,7 @@ try {
     await sleep(400)
     await phone.screenshot({ path: sibling('mobile-drawing') })
 
-    await phone.touchscreen.tap(...button(3, W))
+    await phone.touchscreen.tap(...button(3, W, H))
     await sleep(350)
     for (const [x, y] of [[90, 260], [300, 260], [195, 250]]) {
       await phone.touchscreen.tap(x, y)
@@ -264,6 +288,23 @@ try {
     await sleep(160)
     await phone.screenshot({ path: sibling('mobile-dance') })
 
+    // Quick tap on mobile Parents button stays in play; 3s touch-and-hold opens it.
+    const mobileParents = parentButtonLayout(W, H)
+    await phone.touchscreen.tap(mobileParents.cx, mobileParents.cy)
+    await sleep(150)
+    assert.equal(await phone.evaluate(() => window.__smashGame.scene.getScene('play').panel.visible), false)
+
+    await holdForPanel(
+      phone,
+      () => cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ x: mobileParents.cx, y: mobileParents.cy, id: 0 }],
+      }),
+      () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
+    )
+    await waitForRenderFrame(phone)
+    await phone.screenshot({ path: sibling('mobile-panel') })
+
     const holdCorners = async () => {
       await holdForPanel(phone, () => cdp.send('Input.dispatchTouchEvent', {
         type: 'touchStart',
@@ -274,8 +315,7 @@ try {
       }), () => cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }))
     }
     await holdCorners()
-    await waitForRenderFrame(phone)
-    await phone.screenshot({ path: sibling('mobile-panel') })
+    assert.equal(await phone.evaluate(() => window.__smashGame.scene.getScene('play').panel.visible), false)
 
     await context.close()
   }
@@ -328,7 +368,7 @@ try {
     for (const p of problems) console.error('  -', p)
     process.exitCode = 1
   } else {
-    const names = ['splash', 'splash-bedtime', 'mobile-splash', 'piano', 'drawing', 'drawing-faded', 'dance', 'panel', 'panel-guide', 'bedtime', 'combo-daytime', 'combo-bedtime', 'mobile', 'mobile-piano', 'mobile-drawing', 'mobile-dance', 'mobile-panel']
+    const names = ['splash', 'splash-bedtime', 'mobile-splash', 'piano', 'drawing', 'drawing-faded', 'dance', 'parent-button-hold', 'panel', 'panel-guide', 'bedtime', 'combo-daytime', 'combo-bedtime', 'mobile', 'mobile-piano', 'mobile-drawing', 'mobile-dance', 'mobile-panel']
     console.log(`ok — no page errors. screenshots: ${[OUT, ...names.map(sibling)].join(', ')}`)
   }
 } finally {

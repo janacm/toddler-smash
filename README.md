@@ -28,9 +28,7 @@ npm install
 npm run dev      # then open http://127.0.0.1:5173
 ```
 
-For actual toddler use, open the grown-up menu (**hold Escape for 3 seconds**,
-or on a touch screen **hold the top-left and bottom-right corners for 3
-seconds**) and choose Full screen.
+For actual toddler use, open the **Parents section** (**click or tap and hold the top-right Parents button for 3 seconds**, **hold Escape for 3 seconds**, or on a touch screen **hold the top-left and bottom-right corners for 3 seconds**) and choose Full screen.
 
 ## Sub-games and moods
 

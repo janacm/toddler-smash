@@ -166,7 +166,7 @@ export class ParentPanel {
     const bg = scene.add.graphics()
     c.add(bg)
 
-    text('Grown-up menu', 24, COLORS.title)
+    text('Parents section', 24, COLORS.title)
     y += 42
 
     section('Game')
@@ -258,7 +258,7 @@ export class ParentPanel {
     const shortcuts = state.isDesktop
       ? `Keys: ${games} · G guide · E explainers · D/B mood · C · R new player${updateKey} · Q quit`
       : `Keys: ${games} · G guide · E explainers · D/B mood · C · R new player · F full screen`
-    y += text(`${shortcuts}\nOpen again: hold Escape, or hold the top-left\nand bottom-right corners, for 3 seconds`, 12, COLORS.muted).height
+    y += text(`${shortcuts}\nOpen again: hold Parents (top-right), hold Escape,\nor hold top-left & bottom-right corners for 3s`, 12, COLORS.muted).height
     y += GAP
     y += text(`Build ${BUILD_ID}`, 11, COLORS.muted).height
     y += PAD
@@ -368,7 +368,7 @@ export class ParentPanel {
 
     y += 14
 
-    button('Back to Grown-up menu', { kind: 'closeGuide' }, left, inner, false, '16px')
+    button('Back to Parents section', { kind: 'closeGuide' }, left, inner, false, '16px')
     y += 44 + GAP
 
     y += text('Keys: 1 Smash · 2 Piano · 3 Drawing · 4 Dance · G / Esc back', 12, COLORS.muted).height + PAD

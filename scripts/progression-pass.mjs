@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { CONFIG } from '../src/config.ts'
 import { getPuzzle } from '../src/challenges/model.ts'
 import { challengeLayout, moveNode, PERCH_NODES } from '../src/challenges/layout.ts'
+import { computeSwitcherLayout } from '../src/switcherLayout.ts'
 import { holdEscape, observeGame } from './browser-helpers.mjs'
 
 const GAMES = ['smash', 'piano', 'drawing', 'dance']
@@ -259,14 +260,11 @@ export async function progressionPass({ browser, url, sibling, watch }) {
       // Switching games never carries this game's challenge state into the other game.
       const other = game === 'smash' ? 'piano' : 'smash'
       const switchGame = async (name) => {
-        const { width } = dimensions()
+        const { width, height } = dimensions()
         const index = GAMES.indexOf(name)
-        const narrow = width < 520
-        const radius = narrow ? 34 : 46
-        const spacing = narrow ? 86 : 108
-        const margin = narrow ? 20 : 26
-        // These centres come from ModeSwitcher.layout; switching is pointer-only during play.
-        await tap({ x: width - margin - radius - (GAMES.length - 1 - index) * spacing, y: 26 + radius })
+        const { y, centers } = computeSwitcherLayout(width, GAMES.length, undefined, height)
+        // These centres come from ModeSwitcher.layout via switcherLayout.ts; switching is pointer-only during play.
+        await tap({ x: centers[index], y })
       }
       await switchGame(other)
       await state('free', 0, other)

@@ -11,6 +11,7 @@ import { isDesktop, keyboardLocked, quitApp } from '../desktop'
 import { applyDesktopUpdate, getDesktopUpdateState, onDesktopUpdateChange } from '../desktopUpdates'
 import { currentMood, saveSettings, settings } from '../settings'
 import { ModeSwitcher } from '../switcher'
+import { ParentButton } from '../parentButton'
 import { ParentPanel, type PanelAction, type PanelState } from '../parentPanel'
 import { safeAreaInsets } from '../safeArea'
 import { ExplainerBanner } from '../explainerBanner'
@@ -45,6 +46,7 @@ export class PlayScene extends Phaser.Scene {
   private text!: TextPool
   private rng!: Phaser.Math.RandomDataGenerator
   private teardownInput?: () => void
+  private parentButton!: ParentButton
   private panel!: ParentPanel
   private lockStatus = ''
   private mode: Mode = MODES[0]
@@ -85,6 +87,7 @@ export class PlayScene extends Phaser.Scene {
     }
     this.text = new TextPool(this)
     this.switcher = new ModeSwitcher(this, MODES)
+    this.parentButton = new ParentButton(this)
     this.panel = new ParentPanel(this)
     this.tray = new DiscoveryTray(this, this.album, () => ({
       pool: this.pool,
@@ -120,6 +123,8 @@ export class PlayScene extends Phaser.Scene {
         }
       },
       onParentEscape: () => this.toggleParentPanel(),
+      isParentButton: (point) => !this.panel.visible && this.parentButton.hit(point),
+      onParentHold: (event) => this.parentButton.handleHold(event),
     })
 
     // Panel shortcuts only work while it's open, so during play they're just
@@ -150,6 +155,7 @@ export class PlayScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       unsubUpdates?.()
       this.teardownInput?.()
+      this.parentButton?.destroy()
       this.challenge?.destroy()
       this.companion?.destroy()
       this.explainerBanner?.destroy()
@@ -365,6 +371,7 @@ export class PlayScene extends Phaser.Scene {
   private refresh(): void {
     this.drawBackground()
     this.enterMode()
+    this.layoutParentButton()
     this.layoutSwitcher()
     this.layoutCompanion()
     this.layoutTray()
@@ -399,10 +406,21 @@ export class PlayScene extends Phaser.Scene {
     return undefined
   }
 
+  private layoutParentButton(): void {
+    const insets = safeAreaInsets()
+    this.parentButton.layout({
+      width: this.scale.width,
+      height: this.scale.height,
+      inset: { top: insets.top, right: insets.right },
+      night: currentMood().night,
+    })
+  }
+
   private layoutSwitcher(): void {
     const insets = safeAreaInsets()
     this.switcher.layout({
       width: this.scale.width,
+      height: this.scale.height,
       inset: { top: insets.top, right: insets.right, left: insets.left },
       current: this.mode,
       visible: settings.childCanSwitch,
@@ -497,20 +515,22 @@ export class PlayScene extends Phaser.Scene {
   }
 
   /**
-   * The grown-up panel. Reached by holding Escape, or the top-left and
-   * bottom-right corners, for three seconds — well outside what random
-   * mashing produces.
+   * The Parents section. Reached by holding the top-right Parents button,
+   * Escape, or the top-left and bottom-right corners for three seconds — well
+   * outside what random mashing produces.
    */
   private toggleParentPanel(): void {
     this.comboTracker.reset()
     if (this.panel.visible) {
       this.guideGame = undefined
       this.panel.hide()
+      this.parentButton.setVisible(true)
       this.challenge?.pause(false)
       this.syncCompanionVisibility()
       this.syncExplainer()
       return
     }
+    this.parentButton.setVisible(false)
     this.panel.show(this.panelState())
     this.challenge?.pause(true)
     this.tray.cancelDance()
@@ -625,6 +645,7 @@ export class PlayScene extends Phaser.Scene {
       case 'close':
         this.guideGame = undefined
         this.panel.hide()
+        this.parentButton.setVisible(true)
         this.challenge?.pause(false)
         this.syncCompanionVisibility()
         this.syncExplainer()
