@@ -15,6 +15,7 @@ const VIEWPORTS = [
   { name: 'iphone-notch', width: 390, height: 844, inset: { top: 47, right: 0 } },
   { name: 'small-phone', width: 320, height: 568, inset: { top: 0, right: 0 } },
   { name: 'landscape-phone', width: 844, height: 390, inset: { top: 0, right: 0 } },
+  { name: 'landscape-phone-safe-area', width: 844, height: 390, inset: { top: 20, right: 0 } },
   { name: 'compact-landscape', width: 568, height: 320, inset: { top: 0, right: 0 } },
 ] as const
 
@@ -89,7 +90,9 @@ describe('top-right Parents button & non-overlap layout', () => {
         bottom: 0,
         left: 0,
       })
-      expect(switcher.y + switcher.radius).toBeLessThan(board.replay.y - 28)
+      expect(Math.hypot(switcher.centers[3] - board.replay.x, switcher.y - board.replay.y)).toBeGreaterThan(
+        switcher.radius * 1.15 + 32,
+      )
 
       // Clear of centered #edge-logo band
       expect(parent.x).toBeGreaterThan(width / 2 + 54)

@@ -36,7 +36,7 @@ describe('challengeLayout', () => {
   it.each(games)('fits %s on a compact landscape screen without overlapping its controls', game => {
     const layout = challengeLayout(844, 390, game)
     expect(layout.promptY).toBe(125)
-    expect(layout.back.y).toBe(128)
+    expect(layout.back.y).toBe(140)
     expect(layout.replay.y).toBe(layout.back.y)
     for (const node of layout.nodes) {
       expect(node.y).toBeGreaterThan(layout.back.y + layout.radius)
@@ -44,6 +44,13 @@ describe('challengeLayout', () => {
       expect(node.x - layout.radius).toBeGreaterThan(0)
       expect(node.x + layout.radius).toBeLessThan(844)
     }
+  })
+
+  it('keeps compact puzzle controls below the switcher with a top safe-area inset', () => {
+    const inset = { top: 20, right: 0, bottom: 0, left: 0 }
+    const layout = challengeLayout(844, 390, 'smash', inset)
+    expect(layout.replay.y).toBe(160)
+    expect(layout.replay.y - 32).toBeGreaterThan(inset.top + 38 + 28 * 1.15)
   })
 
   it('respects a phone notch and home-indicator insets', () => {

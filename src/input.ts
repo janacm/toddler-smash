@@ -160,6 +160,12 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
     hooks.onStroke({ pointerId: ev.pointerId, x: ev.clientX, y: ev.clientY, phase: 'end' })
   }
 
+  // When a mouse leaves the viewport while held, browsers may stop sending
+  // pointermove. A pointerout with no related target is the boundary signal.
+  const onPointerOut = (ev: PointerEvent) => {
+    if (ev.pointerId === buttonHoldPointerId && ev.relatedTarget === null) cancelButtonHold()
+  }
+
   const onBlur = () => {
     cancelButtonHold()
     for (const [pointerId, p] of pointers) hooks.onStroke({ pointerId, ...p, phase: 'end' })
@@ -201,6 +207,7 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
   window.addEventListener('pointermove', onPointerMove)
   window.addEventListener('pointerup', onPointerEnd)
   window.addEventListener('pointercancel', onPointerEnd)
+  window.addEventListener('pointerout', onPointerOut)
   window.addEventListener('blur', onBlur)
   window.addEventListener('contextmenu', blockContext)
 
@@ -212,6 +219,7 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
     window.removeEventListener('pointermove', onPointerMove)
     window.removeEventListener('pointerup', onPointerEnd)
     window.removeEventListener('pointercancel', onPointerEnd)
+    window.removeEventListener('pointerout', onPointerOut)
     window.removeEventListener('blur', onBlur)
     window.removeEventListener('contextmenu', blockContext)
   }

@@ -107,7 +107,9 @@ export function resolveBannerLayout(
     const bannerX = Math.max(leftBound + bannerW / 2, Math.min(width / 2, rightBound - bannerW / 2))
     return {
       x: bannerX,
-      y: insets.top + (compact ? 34 : 64),
+      // The fixed DOM logo occupies the top 21px plus the safe-area inset.
+      // Keep the compact banner below it, not behind it.
+      y: insets.top + 64,
       width: bannerW,
       height: bannerH,
       visible: true,

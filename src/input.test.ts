@@ -367,6 +367,20 @@ describe('grown-up top-right button hold', () => {
     expect(hooks.onStroke).not.toHaveBeenCalled()
   })
 
+  it('cancels when the pointer exits the viewport before hold completes', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD / 2)
+    const out = new Event('pointerout')
+    Object.defineProperties(out, {
+      pointerId: { value: 10 },
+      relatedTarget: { value: null },
+    })
+    window.dispatchEvent(out)
+    vi.advanceTimersByTime(HOLD)
+    expect(holdEvents).toEqual(['start', 'cancel'])
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+  })
+
   it('completes when pointer moves slightly while remaining inside the button', () => {
     pointer('pointerdown', 10, 910, 12, parent)
     vi.advanceTimersByTime(HOLD / 2)
