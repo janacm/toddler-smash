@@ -84,9 +84,9 @@ export class ThoughtCompanion {
     let y = insets.top + 88
 
     // On narrow screens (e.g. mobile phones < 600px wide), the switcher buttons
-    // sit across the top row (y ~= insets.top + 72). Drop companion below them.
+    // sit across the top row. Drop companion cleanly below them and above Piano's explainer.
     if (width < 600) {
-      y = insets.top + 160
+      y = insets.top + 178
     }
 
     if (night) {

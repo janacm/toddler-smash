@@ -4,6 +4,19 @@ export interface SwitcherInsets {
   left?: number
 }
 
+export interface ParentButtonRect {
+  x: number
+  y: number
+  width: number
+  height: number
+  cx: number
+  cy: number
+  hitLeft: number
+  hitTop: number
+  hitRight: number
+  hitBottom: number
+}
+
 export interface SwitcherLayout {
   radius: number
   spacing: number
@@ -12,32 +25,84 @@ export interface SwitcherLayout {
   centers: number[]
 }
 
-const DEFAULT_RADIUS = 46
-const DEFAULT_SPACING = 108
-const DEFAULT_MARGIN = 26
-const TOP_MARGIN = 26
+const DEFAULT_RADIUS = 36
+const DEFAULT_SPACING = 88
+const DEFAULT_MARGIN = 20
+const TOP_MARGIN = 44
+const COMPACT_HEIGHT = 500
+const COMPACT_RADIUS = 28
+const COMPACT_SPACING = 68
+const COMPACT_MARGIN = 18
+const COMPACT_TOP_MARGIN = 38
 const NARROW_WIDTH = 520
-const NARROW_RADIUS = 34
-const NARROW_SPACING = 86
-const NARROW_MARGIN = 20
+const NARROW_RADIUS = 32
+const NARROW_SPACING = 82
+const NARROW_MARGIN = 18
+
+/**
+ * Compute layout and padded hit rectangle for the top-right Parents hold button.
+ * Pure and Phaser-free so Vitest and Playwright scripts share identical geometry.
+ */
+export function parentButtonLayout(
+  width: number,
+  height: number,
+  inset: SwitcherInsets = { top: 0, right: 0 },
+): ParentButtonRect {
+  const compact = height < COMPACT_HEIGHT
+  const narrow = width < 360
+  const btnW = narrow ? 84 : 92
+  const btnH = compact ? 26 : 28
+  const marginRight = narrow ? 8 : 12
+  const marginTop = compact ? 4 : 6
+  const x = width - inset.right - marginRight - btnW
+  const y = inset.top + marginTop
+  const cx = x + btnW / 2
+  const cy = y + btnH / 2
+  return {
+    x,
+    y,
+    width: btnW,
+    height: btnH,
+    cx,
+    cy,
+    hitLeft: x - 6,
+    hitTop: Math.max(0, y - 6),
+    hitRight: width,
+    hitBottom: y + btnH + (compact ? 3 : 4),
+  }
+}
+
+/** Return true when a pointer point sits inside the padded Parents button hit region. */
+export function hitParentButton(point: { x: number; y: number }, rect: ParentButtonRect): boolean {
+  return (
+    point.x >= rect.hitLeft &&
+    point.x <= rect.hitRight &&
+    point.y >= rect.hitTop &&
+    point.y <= rect.hitBottom
+  )
+}
 
 /**
  * Compute responsive top-right mode-switcher button coordinates that always fit
- * inside the available viewport width including safe-area insets.
+ * inside the available viewport width including safe-area insets and sit cleanly
+ * below the top-right Parents hold button.
  */
 export function computeSwitcherLayout(
   width: number,
   count: number,
   inset: SwitcherInsets = { top: 0, right: 0, left: 0 },
+  height = 800,
 ): SwitcherLayout {
   const safeLeft = inset.left ?? 0
   const safeRight = inset.right
   const available = Math.max(0, width - safeLeft - safeRight)
+  const compact = height < COMPACT_HEIGHT
   const narrow = width < NARROW_WIDTH
 
-  let radius = narrow ? NARROW_RADIUS : DEFAULT_RADIUS
-  let spacing = narrow ? NARROW_SPACING : DEFAULT_SPACING
-  let marginRight = narrow ? NARROW_MARGIN : DEFAULT_MARGIN
+  let radius = compact ? COMPACT_RADIUS : narrow ? NARROW_RADIUS : DEFAULT_RADIUS
+  let spacing = compact ? COMPACT_SPACING : narrow ? NARROW_SPACING : DEFAULT_SPACING
+  let marginRight = compact ? COMPACT_MARGIN : narrow ? NARROW_MARGIN : DEFAULT_MARGIN
+  const topMargin = compact ? COMPACT_TOP_MARGIN : TOP_MARGIN
   const minLeftPad = narrow ? 12 : 20
 
   const needed = count > 0 ? minLeftPad + marginRight + radius * 2 + (count - 1) * spacing : 0
@@ -58,7 +123,7 @@ export function computeSwitcherLayout(
     }
   }
 
-  const y = inset.top + TOP_MARGIN + radius
+  const y = inset.top + topMargin + radius
   const centers = Array.from(
     { length: count },
     (_, i) => width - safeRight - marginRight - radius - (count - 1 - i) * spacing,
@@ -71,8 +136,9 @@ export function switcherLeftEdge(
   width: number,
   count: number,
   inset: SwitcherInsets = { top: 0, right: 0, left: 0 },
+  height = 800,
 ): number {
-  const layout = computeSwitcherLayout(width, count, inset)
+  const layout = computeSwitcherLayout(width, count, inset, height)
   if (layout.centers.length === 0) return width - inset.right
   return layout.centers[0] - layout.radius
 }

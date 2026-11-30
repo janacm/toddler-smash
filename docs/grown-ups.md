@@ -3,15 +3,13 @@
 Everything a parent needs to run Toddler Smash. For building and installing the
 desktop app, see [desktop.md](desktop.md).
 
-## The grown-up menu
+## The Parents section
 
-**Hold Escape for 3 seconds.** A dark panel appears and the game pauses behind
-it. Hold Escape for 3 seconds again to hide it. A toddler mashing keys
-essentially never holds one key that long, which is why this is the way in.
+**Click or tap and hold the "Parents" button in the top-right corner for 3 seconds.** A subtle pill with a padlock sits above the game buttons—it fills with a progress bar as you hold, then opens the **Parents section** and pauses the game behind it. A quick tap or accidental brush never opens it (it briefly cues "Hold 3s" and stays in play), and it stays reachable even when you hide the child's game-switcher buttons.
 
-**On a phone or tablet:** put one finger on the top-left corner and one on
-the bottom-right corner, and hold both for 3 seconds. Small hands can't span
-the screen like that, so it's just as hard to hit by accident.
+**Or hold Escape for 3 seconds.** Hold Escape for 3 seconds again to hide it. A toddler mashing keys essentially never holds one key that long, which is why this is also a way in.
+
+**Or on a phone or tablet:** put one finger on the top-left corner and one on the bottom-right corner, and hold both for 3 seconds. Small hands can't span the screen like that, so it's just as hard to hit by accident.
 
 Every option in the menu is also a button you can tap. On a keyboard:
 

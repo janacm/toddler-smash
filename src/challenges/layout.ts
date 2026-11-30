@@ -22,7 +22,10 @@ export function challengeLayout(
   const compact = height < 500
   const left = inset.left + (width - inset.left - inset.right) * 0.2
   const right = width - inset.right - (width - inset.left - inset.right) * 0.2
-  const top = compact ? height * 0.42 : Math.max(inset.top + 230, height * 0.3)
+  const controlY = compact ? inset.top + 140 : inset.top + 152
+  const top = compact
+    ? Math.max(height * 0.42, controlY + 34 + 12)
+    : Math.max(inset.top + 230, height * 0.3)
   const bottom = compact ? height - inset.bottom - 35
     : game === 'piano' ? height * 0.54 - 30
       : Math.min(height - inset.bottom - 100, top + Math.min(width, height) * 0.52)
@@ -30,7 +33,8 @@ export function challengeLayout(
     x: left + (i % 3) * (right - left) / 2,
     y: top + Math.floor(i / 3) * Math.max(60, bottom - top) / 2,
   }))
-  const controlY = compact ? 128 : inset.top + 152
+  // In compact view, puzzle controls sit below the top-right switcher. The
+  // board's top row is positioned below the controls above.
   const perches = PERCH_NODES.map(node => nodes[node])
   if (game === 'drawing' && height >= width * 1.45) {
     const card = cardRect(width, height, SCRATCH_CARD_BOTTOM_INSET)

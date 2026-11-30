@@ -97,7 +97,7 @@ export function resolveBannerLayout(
   }
 
   const leftBound = insets.left + 160
-  const rightBound = switcherLeftEdge(width, modeCount, insets) - 14
+  const rightBound = switcherLeftEdge(width, modeCount, insets, height) - 14
   const topRoom = rightBound - leftBound
   const minTopWidth = compact ? 260 : 320
 
@@ -105,12 +105,19 @@ export function resolveBannerLayout(
     const bannerW = Math.min(compact ? 420 : 380, topRoom)
     const bannerH = compact ? 40 : BANNER_HEIGHT
     const bannerX = Math.max(leftBound + bannerW / 2, Math.min(width / 2, rightBound - bannerW / 2))
+    const compactPuzzleBannerFits = !compact || view !== 'puzzle' || (
+      insets.top + 64 + bannerH / 2 + 8 <= challengeLayout(width, height, game, insets).promptY - 20
+    )
     return {
       x: bannerX,
-      y: insets.top + (compact ? 34 : 64),
+      // The fixed DOM logo occupies the top 21px plus the safe-area inset.
+      // Keep the compact banner below it, not behind it.
+      y: insets.top + 64,
       width: bannerW,
       height: bannerH,
-      visible: true,
+      // Puzzle prompts stay near the top on compact screens. Hide the banner
+      // when the inset leaves no clear vertical corridor between logo and cue.
+      visible: compactPuzzleBannerFits,
     }
   }
 

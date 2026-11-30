@@ -27,6 +27,7 @@ export class ModeSwitcher {
 
   layout(opts: {
     width: number
+    height: number
     /** Safe-area insets, so buttons stay clear of a notch or rounded corner. */
     inset: { top: number; right: number; left?: number }
     current: Mode
@@ -37,7 +38,7 @@ export class ModeSwitcher {
     this.clear()
     if (!opts.visible) return
 
-    const { radius, y, centers } = computeSwitcherLayout(opts.width, this.modes.length, opts.inset)
+    const { radius, y, centers } = computeSwitcherLayout(opts.width, this.modes.length, opts.inset, opts.height)
 
     this.modes.forEach((mode, i) => {
       const x = centers[i]

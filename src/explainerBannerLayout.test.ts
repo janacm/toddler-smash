@@ -56,13 +56,33 @@ describe('resolveBannerLayout', () => {
     const shortMedium = resolveBannerLayout(600, 600, 'drawing', 'puzzle', ZERO_INSETS, 4)
     expect(shortMedium.visible).toBe(false)
 
-    const compactPhone = resolveBannerLayout(844, 390, 'dance', 'free', ZERO_INSETS, 4)
-    expect(compactPhone.visible).toBe(false)
+    const crampedCompact = resolveBannerLayout(640, 390, 'dance', 'free', ZERO_INSETS, 4)
+    expect(crampedCompact.visible).toBe(false)
+
+    const landscapePhone = resolveBannerLayout(844, 390, 'dance', 'free', ZERO_INSETS, 4)
+    expect(landscapePhone.visible).toBe(true)
+    expect(landscapePhone.height).toBe(40)
+    expect(landscapePhone.x + landscapePhone.width / 2).toBeLessThanOrEqual(
+      switcherLeftEdge(844, 4, ZERO_INSETS, 390) - 14,
+    )
+
+    const landscapeSafeArea = resolveBannerLayout(
+      844, 390, 'dance', 'free', { top: 20, right: 0, bottom: 0, left: 0 }, 4,
+    )
+    expect(landscapeSafeArea.visible).toBe(true)
+    expect(landscapeSafeArea.y - landscapeSafeArea.height / 2).toBeGreaterThan(20 + 21)
+
+    const landscapePuzzleSafeArea = resolveBannerLayout(
+      844, 390, 'smash', 'puzzle', { top: 47, right: 0, bottom: 0, left: 0 }, 4,
+    )
+    expect(landscapePuzzleSafeArea.visible).toBe(false)
 
     const wideCompact = resolveBannerLayout(1200, 420, 'dance', 'free', ZERO_INSETS, 4)
     expect(wideCompact.visible).toBe(true)
     expect(wideCompact.height).toBe(40)
-    expect(wideCompact.x + wideCompact.width / 2).toBeLessThanOrEqual(switcherLeftEdge(1200, 4, ZERO_INSETS) - 14)
+    expect(wideCompact.x + wideCompact.width / 2).toBeLessThanOrEqual(
+      switcherLeftEdge(1200, 4, ZERO_INSETS, 420) - 14,
+    )
   })
 
   it('uses mobile portrait placement below 600px width', () => {
