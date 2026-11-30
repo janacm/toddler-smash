@@ -72,6 +72,11 @@ describe('resolveBannerLayout', () => {
     expect(landscapeSafeArea.visible).toBe(true)
     expect(landscapeSafeArea.y - landscapeSafeArea.height / 2).toBeGreaterThan(20 + 21)
 
+    const landscapePuzzleSafeArea = resolveBannerLayout(
+      844, 390, 'smash', 'puzzle', { top: 47, right: 0, bottom: 0, left: 0 }, 4,
+    )
+    expect(landscapePuzzleSafeArea.visible).toBe(false)
+
     const wideCompact = resolveBannerLayout(1200, 420, 'dance', 'free', ZERO_INSETS, 4)
     expect(wideCompact.visible).toBe(true)
     expect(wideCompact.height).toBe(40)
