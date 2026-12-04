@@ -403,6 +403,11 @@ notarization requires Hardened Runtime with JIT entitlements in
 certificate store import and Microsoft Trusted Signing via
 `azure/artifact-signing-action@v1`.
 
+Push runs of `desktop-release.yml` on merge commits failed with no jobs and no
+logs after PRs #39 and #40 (undiagnosed as of 2026-11-30); tag (`v*`) and manual
+`workflow_dispatch` runs are unaffected. Don't chase it before checking whether
+the actual release path works.
+
 ## Common requests → where they land
 
 | Request | File |
