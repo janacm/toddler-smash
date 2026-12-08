@@ -5,6 +5,7 @@ import {
   bubbleCount,
   hitIndex,
   inAnyZone,
+  isOnScreen,
   nearestIndex,
   pickRadius,
   pitchIndexForRadius,
@@ -183,6 +184,16 @@ describe('zones', () => {
     expect(zoneFade({ x: 250, y: 190, r: 40 }, z, 100)).toBeCloseTo(0.5)
     expect(zoneFade({ x: 250, y: 130, r: 40 }, z)).toBe(0)
     expect(zoneFade({ x: 250, y: 700, r: 40 }, z)).toBe(1)
+  })
+})
+
+describe('isOnScreen', () => {
+  it('is false while a re-entering bubble is still centred below the bottom edge', () => {
+    expect(isOnScreen({ x: 400, y: 800 + 60 + 8 }, 1280, 800)).toBe(false)
+    expect(isOnScreen({ x: 400, y: 800 }, 1280, 800)).toBe(true)
+    expect(isOnScreen({ x: 400, y: 300 }, 1280, 800)).toBe(true)
+    expect(isOnScreen({ x: -5, y: 300 }, 1280, 800)).toBe(false)
+    expect(isOnScreen({ x: 1300, y: 300 }, 1280, 800)).toBe(false)
   })
 })
 

@@ -225,6 +225,15 @@ export function placeBubble(
   return best ?? fallback
 }
 
+/**
+ * A bubble whose centre is still below the bottom edge (a re-entry) is not on
+ * screen yet: keys and taps must skip it, so a press shows the on-screen puff
+ * instead of popping a bubble nobody can see.
+ */
+export function isOnScreen(c: Point, width: number, height: number): boolean {
+  return c.x >= 0 && c.x <= width && c.y <= height
+}
+
 /** Horizontal sway at `ageSec`, in px from the bubble's base column. */
 export function swayOffset(amp: number, speed: number, ageSec: number, phase: number): number {
   return Math.sin(ageSec * speed + phase) * amp

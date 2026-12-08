@@ -217,7 +217,8 @@ fade out before reaching the keep-clear zones in `bubblesLogic.ts`, which read
 the companion's position from the shared `companion/companionLayout.ts`, so
 moving the companion moves the zone. A popped bubble regrows within about a
 second in the lower screen, so a mashed field stays populated; a bubble that
-drifts off the top re-enters from the bottom. Entering a puzzle refills any
+drifts off the top re-enters from the bottom and is skipped by keys and taps
+(`isOnScreen`) until its centre is visible. Entering a puzzle refills any
 popped bubbles so the dimmed backdrop is never empty.
 Every per-press effect (droplets, rings, hopping pictures, baby bubbles, puffs)
 still goes through `ctx.pool`. Browser tests find bubbles through

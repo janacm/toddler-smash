@@ -8,6 +8,7 @@ import type { SmashEvent, StrokeEvent, Toy, ToyContext } from '../toys/types'
 import {
   bubbleCount,
   hitIndex,
+  isOnScreen,
   nearestIndex,
   pickRadius,
   pitchIndexForRadius,
@@ -76,6 +77,8 @@ interface Field {
   range: RadiusRange
   zones: Zone[]
   night: boolean
+  width: number
+  height: number
 }
 
 let field: Field | undefined
@@ -93,7 +96,7 @@ function hitView(f: Field): HitBubble[] {
     x: b.x,
     y: b.y,
     r: b.r,
-    alive: b.alive && !puzzleActive && b.fade >= B.minHitAlpha,
+    alive: b.alive && !puzzleActive && b.fade >= B.minHitAlpha && isOnScreen(b, f.width, f.height),
   }))
 }
 
@@ -290,7 +293,7 @@ function whisper(f: Field, e: SmashEvent, ctx: ToyContext): void {
   const tint = ctx.color(e.index)
   ring(ctx, e.x, e.y, tint, 0.25, 1.1, 0.8)
   ctx.synth.play(e.index, 'bubble', 0.5)
-  const i = nearestIndex(f.bubbles.map((b) => ({ x: b.x, y: b.y, r: b.r, alive: b.alive })), e.x, e.y)
+  const i = nearestIndex(f.bubbles.map((b) => ({ x: b.x, y: b.y, r: b.r, alive: b.alive && isOnScreen(b, f.width, f.height) })), e.x, e.y)
   if (i >= 0) wobble(f.bubbles[i], ctx)
 }
 
@@ -393,6 +396,8 @@ function enter(ctx: ToyContext): () => void {
       night: ctx.mood.night,
     }),
     night: ctx.mood.night,
+    width,
+    height,
   }
 
   const count = bubbleCount(width, height, ctx.mood.night)
