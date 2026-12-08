@@ -165,6 +165,49 @@ export const CONFIG = {
     fadeAlpha: 0.03,
   },
 
+  /** The bubbles sub-game: persistent targets that a finger or any key can pop. */
+  bubbles: {
+    /** How many bubbles float at once. Bedtime removes `nightFewer`, never below `minCount`. */
+    desktopCount: 10,
+    phoneCount: 6,
+    compactCount: 7,
+    nightFewer: 2,
+    minCount: 4,
+    /** Radius as a share of the screen's short side, clamped. Phones never go below 44 px. */
+    minRadiusFrac: 0.12,
+    minRadiusFloor: 44,
+    minRadiusCeil: 60,
+    maxRadiusFrac: 0.2,
+    maxRadiusFloor: 66,
+    maxRadiusCeil: 100,
+    /** Rise speed in px per second (a random value in the range), before mood scaling. */
+    riseMin: 30,
+    riseMax: 52,
+    /** Sideways sway: amplitude in px, and speed in radians per second. */
+    swayMin: 10,
+    swayMax: 26,
+    swaySpeedMin: 0.5,
+    swaySpeedMax: 1.1,
+    /** Tap and sweep hit radius as a multiple of the bubble's radius. */
+    hitSlop: 1.25,
+    /** A popped bubble returns from the bottom after this long (random in range), before tween timeScale. */
+    respawnMinMs: 700,
+    respawnMaxMs: 1800,
+    growInMs: 450,
+    /** Chance that a respawn is the single golden bubble. */
+    goldenChance: 0.125,
+    /** Pooled droplets per pop (Bedtime uses `nightDroplets`) and per golden star shower. */
+    droplets: 6,
+    nightDroplets: 4,
+    goldenStars: 14,
+    /** Baby bubbles per pop once the playground power is earned. */
+    babyBubbles: 3,
+    /** Bubbles fade out over this many px before reaching a keep-clear zone at the top. */
+    zoneFadePx: 60,
+    /** A bubble this faded or less cannot be popped. */
+    minHitAlpha: 0.25,
+  },
+
   /**
    * The loading splash in index.html. It stays up at least `minVisibleMs`
    * from page load so a quick load doesn't flash it, unless the child presses

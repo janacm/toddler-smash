@@ -68,10 +68,11 @@ export function checkThoughtMatch(target: ThoughtTarget, action: ThoughtMatchEve
  * - Piano: note or animal ('frog' | 'kitten' | 'bird' | 'puppy')
  * - Drawing: colour only
  * - Dance: shape or colour
+ * - Bubbles: shape (the picture inside a bubble) or colour (the bubble's tint)
  */
 export function pickNextThoughtTarget(
   prevTarget: ThoughtTarget | null,
-  game: 'smash' | 'piano' | 'drawing' | 'dance',
+  game: 'smash' | 'piano' | 'drawing' | 'dance' | 'bubbles',
   paletteLength: number,
   rng: () => number,
 ): ThoughtTarget {
@@ -90,7 +91,7 @@ export function pickNextThoughtTarget(
       }
     } else if (game === 'drawing') {
       candidate = { kind: 'color', colorIndex: Math.floor(rng() * safePaletteLen) }
-    } else if (game === 'dance') {
+    } else if (game === 'dance' || game === 'bubbles') {
       if (roll < 0.5) {
         const shapeIdx = Math.floor(rng() * SHAPES_LIST.length)
         candidate = { kind: 'shape', shape: SHAPES_LIST[shapeIdx] }

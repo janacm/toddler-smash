@@ -8,9 +8,9 @@ import {
 import type { GameId } from './challenges/model'
 
 describe('SUB_GAME_EXPLAINERS', () => {
-  const games: GameId[] = ['smash', 'piano', 'drawing', 'dance']
+  const games: GameId[] = ['smash', 'piano', 'drawing', 'dance', 'bubbles']
 
-  it('has entries for all four sub-games', () => {
+  it('has entries for all five sub-games', () => {
     for (const g of games) {
       expect(SUB_GAME_EXPLAINERS[g]).toBeDefined()
       expect(SUB_GAME_EXPLAINERS[g].name).toBeTruthy()

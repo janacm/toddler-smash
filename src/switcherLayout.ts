@@ -38,6 +38,9 @@ const NARROW_WIDTH = 520
 const NARROW_RADIUS = 32
 const NARROW_SPACING = 82
 const NARROW_MARGIN = 18
+/** No button is ever drawn smaller than 48 px across (selected size) while the row can fit that. */
+const MIN_TAP_RADIUS = 24
+const MIN_GAP = 2
 
 /**
  * Compute layout and padded hit rectangle for the top-right Parents hold button.
@@ -110,12 +113,14 @@ export function computeSwitcherLayout(
     const fit = available / needed
     marginRight = Math.max(8, Math.floor(marginRight * fit))
     const marginLeft = Math.max(8, Math.floor(minLeftPad * fit))
-    radius = Math.max(18, Math.floor(radius * fit))
+    // Keep 48 px buttons whenever one row can hold them, shrinking the gaps instead.
+    const tapFits = count * MIN_TAP_RADIUS * 2 + (count - 1) * MIN_GAP + marginLeft + marginRight <= available
+    radius = Math.max(tapFits ? MIN_TAP_RADIUS : 18, Math.floor(radius * fit))
     const innerSpan = Math.max(0, available - marginLeft - marginRight)
     if (count > 1) {
       spacing = Math.floor(Math.max(0, innerSpan - radius * 2) / (count - 1))
       if (spacing < radius * 2) {
-        radius = Math.max(14, Math.floor(innerSpan / (count * 2 + (count - 1) * 0.12)))
+        radius = Math.max(tapFits ? MIN_TAP_RADIUS : 14, Math.floor(innerSpan / (count * 2 + (count - 1) * 0.12)))
         spacing = Math.floor(Math.max(0, innerSpan - radius * 2) / (count - 1))
       }
     } else {

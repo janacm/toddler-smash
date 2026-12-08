@@ -41,10 +41,15 @@ For actual toddler use, open the **Parents section** (**click or tap and hold th
 - **Dance**: an articulated human dancer on a glowing stage who jumps, spins,
   waves, claps, kicks, does the robot, and boogies when you press keys, tap, or
   drag.
+- **Bubbles**: big soft bubbles with a little picture inside float up the
+  screen. A tap pops the one under the finger, any key pops the bubble nearest
+  that key's place on the keyboard, and dragging pops everything it sweeps
+  through. Nothing needs aiming, so a two-year-old can mash the keyboard and
+  still pop something every time. An occasional golden bubble sings a chord.
 
 Each runs in a **Daytime** mood (bright and calm) or a **Bedtime** mood
 (starry navy sky, pastels, slow motion, soft low notes). In the grown-up menu,
-press **1**/**2**/**3**/**4** to pick a game, **D**/**B** to pick a mood, and
+press **1**/**2**/**3**/**4**/**5** to pick a game, **D**/**B** to pick a mood, and
 **C** to show or hide the round corner buttons that let the child switch games
 themselves. Choices are remembered. The full parent guide, including what to
 set up before playtime, is in [docs/grown-ups.md](docs/grown-ups.md).
@@ -63,6 +68,8 @@ Each game has two authored puzzles in each of three tiers:
 - **Dance:** silhouette matching, alternating patterns, then three-step dance
   routines. Complete all six to bring two synchronized backup dancers onto the
   stage.
+- **Bubbles:** shape matching, alternating patterns, then three-shape memory.
+  Complete all six and every pop releases three small baby bubbles.
 
 No timers or written instructions. Incorrect answers restart the current
 attempt; the back picture or Backspace returns to free play. Arrows move a

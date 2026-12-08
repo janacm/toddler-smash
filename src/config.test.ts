@@ -99,6 +99,35 @@ describe('CONFIG.moods room', () => {
   })
 })
 
+describe('CONFIG.bubbles', () => {
+  const b = CONFIG.bubbles
+
+  it('keeps bubbles finger-sized and ordered', () => {
+    expect(b.minRadiusFloor).toBeGreaterThanOrEqual(44)
+    expect(b.minRadiusCeil).toBeGreaterThanOrEqual(b.minRadiusFloor)
+    expect(b.maxRadiusFloor).toBeGreaterThan(b.minRadiusFloor)
+    expect(b.maxRadiusCeil).toBeGreaterThanOrEqual(b.maxRadiusFloor)
+    expect(b.riseMax).toBeGreaterThanOrEqual(b.riseMin)
+    expect(b.respawnMaxMs).toBeGreaterThanOrEqual(b.respawnMinMs)
+    expect(b.swayMax).toBeGreaterThanOrEqual(b.swayMin)
+  })
+
+  it('is generous with taps, rare with gold, and calmer in Bedtime', () => {
+    expect(b.hitSlop).toBeGreaterThanOrEqual(1.2)
+    expect(b.goldenChance).toBeGreaterThan(0)
+    expect(b.goldenChance).toBeLessThanOrEqual(0.2)
+    expect(b.phoneCount).toBeLessThan(b.desktopCount)
+    expect(b.minCount).toBeLessThanOrEqual(b.phoneCount - b.nightFewer)
+    expect(b.nightDroplets).toBeLessThanOrEqual(b.droplets)
+  })
+
+  it('keeps the pooled sprites per pop well inside the pool cap', () => {
+    const perPop = b.droplets + b.babyBubbles + 3
+    expect(perPop * 4).toBeLessThan(CONFIG.limits.maxSprites)
+    expect(b.goldenStars + perPop).toBeLessThan(CONFIG.limits.maxSprites / 2)
+  })
+})
+
 describe('CONFIG.audio', () => {
   // AGENTS.md: random mashing only sounds musical because every note is on
   // this scale. Changing it is a deliberate decision, not a tweak.

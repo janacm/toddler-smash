@@ -27,6 +27,7 @@ export default defineConfig({
         'src/switcherLayout.ts',
         'src/modes/drawingMath.ts',
         'src/modes/danceLogic.ts',
+        'src/modes/bubblesLogic.ts',
         'src/modes/pianoLayout.ts',
         'src/toys/play.ts',
         'src/toys/schemaMath.ts',

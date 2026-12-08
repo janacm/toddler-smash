@@ -5,7 +5,7 @@ import { ComboTracker, IDLE_HIT, type ComboHit } from '../combo'
 import { SpritePool, TextPool } from '../pool'
 import { buildTextures } from '../textures'
 import { installInput, type PlayAction } from '../input'
-import { Progression, type GameId } from '../challenges/model'
+import { isGameId, Progression, type GameId } from '../challenges/model'
 import { ChallengeController } from '../challenges/controller'
 import { isDesktop, keyboardLocked, quitApp } from '../desktop'
 import { applyDesktopUpdate, getDesktopUpdateState, onDesktopUpdateChange } from '../desktopUpdates'
@@ -400,7 +400,7 @@ export class PlayScene extends Phaser.Scene {
 
   private createChallenge(): ChallengeController | undefined {
     const name = this.mode.name
-    if (name === 'smash' || name === 'piano' || name === 'drawing' || name === 'dance') {
+    if (isGameId(name)) {
       return this.safely(() => new ChallengeController(this.progress, name, () => this.context(), this.mode))
     }
     return undefined
@@ -571,6 +571,7 @@ export class PlayScene extends Phaser.Scene {
       if (key === '2') return { kind: 'showGuide', game: 'piano' }
       if (key === '3') return { kind: 'showGuide', game: 'drawing' }
       if (key === '4') return { kind: 'showGuide', game: 'dance' }
+      if (key === '5') return { kind: 'showGuide', game: 'bubbles' }
       if (key === 'g' || key === 'escape') return { kind: 'closeGuide' }
       return undefined
     }
@@ -667,22 +668,21 @@ export class PlayScene extends Phaser.Scene {
 
   private syncCompanionVisibility(): void {
     if (!this.companion) return
-    const isPuzzle =
-      this.mode.name === 'smash' || this.mode.name === 'piano' || this.mode.name === 'drawing' || this.mode.name === 'dance'
-        ? this.progress.state(this.mode.name as GameId).view === 'puzzle'
-        : false
+    const isPuzzle = isGameId(this.mode.name)
+      ? this.progress.state(this.mode.name).view === 'puzzle'
+      : false
     const hidden = this.panel.visible || isPuzzle
     this.companion.setVisible(!hidden)
   }
 
   private syncExplainer(): void {
     if (!this.explainerBanner) return
-    const isGame = this.mode.name === 'smash' || this.mode.name === 'piano' || this.mode.name === 'drawing' || this.mode.name === 'dance'
-    if (!isGame) {
+    const gameName = this.mode.name
+    if (!isGameId(gameName)) {
       this.explainerBanner.setVisible(false)
       return
     }
-    const gid = this.mode.name as GameId
+    const gid = gameName
     const st = this.progress.state(gid)
     this.explainerBanner.update(gid, st.view, st.solved, st.entranceStep)
     this.explainerBanner.setVisible(!this.panel.visible && this.showExplainers)

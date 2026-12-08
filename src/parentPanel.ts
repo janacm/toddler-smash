@@ -325,7 +325,7 @@ export class ParentPanel {
     y += 38
 
     // Game tabs
-    const allGames: GameId[] = ['smash', 'piano', 'drawing', 'dance']
+    const allGames: GameId[] = ['smash', 'piano', 'drawing', 'dance', 'bubbles']
     const tabW = (inner - GAP * (allGames.length - 1)) / allGames.length
     allGames.forEach((gid, i) => {
       const ginfo = getSubGameExplainer(gid)
@@ -371,7 +371,7 @@ export class ParentPanel {
     button('Back to Parents section', { kind: 'closeGuide' }, left, inner, false, '16px')
     y += 44 + GAP
 
-    y += text('Keys: 1 Smash · 2 Piano · 3 Drawing · 4 Dance · G / Esc back', 12, COLORS.muted).height + PAD
+    y += text('Keys: 1 Smash · 2 Piano · 3 Drawing · 4 Dance · 5 Bubbles · G / Esc back', 12, COLORS.muted).height + PAD
 
     bg.fillStyle(COLORS.panel, 0.97)
     bg.fillRoundedRect(-PANEL_W / 2, 0, PANEL_W, y, 20)

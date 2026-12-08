@@ -162,6 +162,13 @@ describe('pickNextThoughtTarget', () => {
     expect(targetColor.kind).toBe('color')
   })
 
+  it('generates a shape or a colour for bubbles mode', () => {
+    expect(pickNextThoughtTarget(null, 'bubbles', 8, () => 0.2).kind).toBe('shape')
+    const color = pickNextThoughtTarget(null, 'bubbles', 8, () => 0.7)
+    expect(color.kind).toBe('color')
+    expect((color as { colorIndex: number }).colorIndex).toBeLessThan(8)
+  })
+
   it('avoids consecutive identical targets', () => {
     let call = 0
     // First candidate matches prev, second candidate differs

@@ -1,6 +1,6 @@
 import { CONFIG } from './config'
 import { challengeLayout } from './challenges/layout'
-import type { GameId } from './challenges/model'
+import { hasShapeChoices, type GameId } from './challenges/model'
 import { switcherLeftEdge } from './switcherLayout'
 
 export interface BannerInsets {
@@ -55,7 +55,7 @@ export function explainerBannerPlacement(
     const bottomNode = board.nodes[6]
     // Smash & Dance choices use 1.35× nodes. Drawing highlights can reach the node
     // radius; reserve another 8px for the keyboard focus ring.
-    const nodeExtent = game === 'smash' || game === 'dance' ? board.radius * 1.35 : board.radius + 8
+    const nodeExtent = hasShapeChoices(game) ? board.radius * 1.35 : board.radius + 8
     clearFrom = bottomNode.y + nodeExtent
   }
 

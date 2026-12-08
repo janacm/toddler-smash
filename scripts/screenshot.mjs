@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { progressionPass } from './progression-pass.mjs'
 import { animalPass } from './animal-pass.mjs'
-import { holdEscape as holdEscapeOn, holdForPanel, observeGame, waitForRenderFrame } from './browser-helpers.mjs'
+import { holdEscape as holdEscapeOn, holdForPanel, observeGame, poppableBubbles, waitForRenderFrame } from './browser-helpers.mjs'
 import { computeSwitcherLayout, parentButtonLayout } from '../src/switcherLayout.ts'
 
 // Not vite's default 4173, which other copies of the game may already be
@@ -103,8 +103,8 @@ try {
   await page.screenshot({ path: sibling('combo-daytime') })
 
   // The child's buttons sit top-right, in `MODES` order: smash, piano, drawing,
-  // dance. Bump MODE_COUNT when a sub-game is added.
-  const MODE_COUNT = 4
+  // dance, bubbles. Bump MODE_COUNT when a sub-game is added.
+  const MODE_COUNT = 5
   const button = (i, w, h) => {
     const layout = computeSwitcherLayout(w, MODE_COUNT, undefined, h)
     return [layout.centers[i], layout.y]
@@ -164,6 +164,29 @@ try {
   await sleep(180)
   await page.screenshot({ path: sibling('dance') })
 
+  // Bubbles: tap one for real, mash keys, then drag across the field.
+  await page.mouse.click(...button(4, 1280, 800))
+  await sleep(900)
+  const fresh = await poppableBubbles(page)
+  assert.ok(fresh.length >= 8, `expected about 10 bubbles on desktop, saw ${fresh.length}`)
+  await page.mouse.click(fresh[0].x, fresh[0].y)
+  await sleep(120)
+  assert.ok((await poppableBubbles(page)).length <= fresh.length - 1, 'a tap on a bubble pops it')
+  const beforeKey = (await poppableBubbles(page)).length
+  await page.keyboard.press('m')
+  await sleep(120)
+  assert.ok((await poppableBubbles(page)).length <= beforeKey - 1, 'a key pops a bubble')
+  for (const k of 'BUB') {
+    await page.keyboard.press(k)
+    await sleep(90)
+  }
+  await page.mouse.click(5, 790) // a miss still ripples
+  await scribble([[160, 420], [520, 420]]) // a short drag, so most bubbles are still on screen
+  await sleep(150)
+  await page.screenshot({ path: sibling('bubbles') })
+  await sleep(2600)
+  assert.ok((await poppableBubbles(page)).length >= 6, 'popped bubbles return from the bottom')
+
   // Parents section: quick click stays in play; holding top-right Parents button opens it.
   const desktopParents = parentButtonLayout(1280, 800)
   await page.mouse.click(desktopParents.cx, desktopParents.cy)
@@ -215,6 +238,20 @@ try {
   }
   await sleep(150)
   await page.screenshot({ path: sibling('combo-bedtime') })
+
+  // Bubbles in Bedtime: fewer, slower, dimmer.
+  await page.mouse.click(...button(4, 1280, 800))
+  await sleep(3800)
+  const night = await poppableBubbles(page)
+  assert.ok(night.length >= 4 && night.length <= 8, `Bedtime shows fewer bubbles, saw ${night.length}`)
+  await page.mouse.click(night[0].x, night[0].y)
+  await sleep(260)
+  for (const k of 'GOO') {
+    await page.keyboard.press(k)
+    await sleep(190)
+  }
+  await sleep(120)
+  await page.screenshot({ path: sibling('bedtime-bubbles') })
 
   await mobilePass()
   // The baseline page is finished; stop rendering it during the later passes.
@@ -287,6 +324,30 @@ try {
     await phone.touchscreen.tap(195, 240)
     await sleep(160)
     await phone.screenshot({ path: sibling('mobile-dance') })
+
+    // Bubbles on a phone: tap real bubbles, then sweep two fingers through the field.
+    await phone.touchscreen.tap(...button(4, W, H))
+    await sleep(900)
+    const phoneBubbles = await poppableBubbles(phone)
+    assert.ok(phoneBubbles.length >= 4, `expected about 6 bubbles on a phone, saw ${phoneBubbles.length}`)
+    await phone.touchscreen.tap(phoneBubbles[0].x, phoneBubbles[0].y)
+    await sleep(120)
+    assert.ok((await poppableBubbles(phone)).length <= phoneBubbles.length - 1, 'a touch pops the bubble under it')
+    await phone.touchscreen.tap(phoneBubbles[1].x, phoneBubbles[1].y)
+    await sleep(200)
+    const sweepers = (t) => [
+      { x: 20 + t * 150, y: 330 + Math.sin(t * 6) * 60, id: 0 },
+      { x: 370 - t * 150, y: 560 + Math.cos(t * 5) * 70, id: 1 },
+    ]
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: sweepers(0) })
+    for (let i = 1; i <= 24; i++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: sweepers(i / 24) })
+      await sleep(16)
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await sleep(150)
+    await phone.screenshot({ path: sibling('mobile-bubbles') })
+    await sleep(2200)
 
     // Quick tap on mobile Parents button stays in play; 3s touch-and-hold opens it.
     const mobileParents = parentButtonLayout(W, H)
@@ -368,7 +429,7 @@ try {
     for (const p of problems) console.error('  -', p)
     process.exitCode = 1
   } else {
-    const names = ['splash', 'splash-bedtime', 'mobile-splash', 'piano', 'drawing', 'drawing-faded', 'dance', 'parent-button-hold', 'panel', 'panel-guide', 'bedtime', 'combo-daytime', 'combo-bedtime', 'mobile', 'mobile-piano', 'mobile-drawing', 'mobile-dance', 'mobile-panel']
+    const names = ['splash', 'splash-bedtime', 'mobile-splash', 'piano', 'drawing', 'drawing-faded', 'dance', 'bubbles', 'parent-button-hold', 'panel', 'panel-guide', 'bedtime', 'combo-daytime', 'combo-bedtime', 'bedtime-bubbles', 'mobile', 'mobile-piano', 'mobile-drawing', 'mobile-dance', 'mobile-bubbles', 'mobile-panel']
     console.log(`ok — no page errors. screenshots: ${[OUT, ...names.map(sibling)].join(', ')}`)
   }
 } finally {
