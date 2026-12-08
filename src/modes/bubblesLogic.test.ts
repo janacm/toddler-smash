@@ -1,3 +1,4 @@
+import { companionPosition } from '../companion/companionLayout'
 import { describe, expect, it } from 'vitest'
 import { CONFIG } from '../config'
 import {
@@ -182,6 +183,32 @@ describe('zones', () => {
     expect(zoneFade({ x: 250, y: 190, r: 40 }, z, 100)).toBeCloseTo(0.5)
     expect(zoneFade({ x: 250, y: 130, r: 40 }, z)).toBe(0)
     expect(zoneFade({ x: 250, y: 700, r: 40 }, z)).toBe(1)
+  })
+})
+
+describe('placeBubble lower refill', () => {
+  it('lands in the lower screen, on screen, and out of every keep-clear zone', () => {
+    const zones = reservedZones({ width: 1280, height: 800, insets: { top: 0, right: 0, bottom: 0, left: 0 }, switcherLeft: 924, switcherBottom: 116 })
+    let n = 0
+    const rng = () => ((n = (n * 7919 + 13) % 997) + 1) / 998
+    for (let i = 0; i < 40; i++) {
+      const p = placeBubble(rng, 1280, 800, 60, zones, [], 'lower')
+      expect(p.y).toBeGreaterThanOrEqual(800 * 0.3)
+      expect(p.y).toBeLessThanOrEqual(800)
+      expect(inAnyZone({ x: p.x, y: p.y, r: 60 }, zones)).toBe(false)
+    }
+  })
+})
+
+describe('companion keep-clear zone', () => {
+  it('follows the companion position formula, including the Bedtime moon nudge', () => {
+    for (const [width, height, night] of [[1280, 800, false], [390, 844, false], [1280, 800, true], [390, 844, true]] as const) {
+      const insets = { top: 20, right: 0, bottom: 0, left: 10 }
+      const c = companionPosition(width, height, insets, night)
+      const zone = reservedZones({ width, height, insets, switcherLeft: width, switcherBottom: 0, night })[1]
+      expect(zone.right).toBe(c.x + 70)
+      expect(zone.bottom).toBe(c.y + 64)
+    }
   })
 })
 

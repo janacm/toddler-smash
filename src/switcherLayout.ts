@@ -90,6 +90,14 @@ export function hitParentButton(point: { x: number; y: number }, rect: ParentBut
  * inside the available viewport width including safe-area insets and sit cleanly
  * below the top-right Parents hold button.
  */
+/**
+ * Drawn size of an unselected button as a share of the selected one. It shrinks
+ * to 0.8 but never below a 48 px circle, so every button stays finger-sized.
+ */
+export function unselectedScale(radius: number): number {
+  return Math.min(1, Math.max(0.8, MIN_TAP_RADIUS / Math.max(1, radius)))
+}
+
 export function computeSwitcherLayout(
   width: number,
   count: number,

@@ -1,3 +1,4 @@
+import { companionPosition } from '../companion/companionLayout'
 import { CONFIG } from '../config'
 
 /**
@@ -41,6 +42,8 @@ export interface ZoneInput {
   /** Left edge and bottom edge of the top-right switcher row. */
   switcherLeft: number
   switcherBottom: number
+  /** Bedtime nudges the companion below the moon. */
+  night?: boolean
 }
 
 const B = CONFIG.bubbles
@@ -139,9 +142,7 @@ export function sweptIndices(
 export function reservedZones(input: ZoneInput): Zone[] {
   const { width, height, insets } = input
   const phone = width < 600
-  // Mirrors ThoughtCompanion.layout: x = inset + 54, y = inset + 88 (178 on phones).
-  const companionX = insets.left + 54
-  const companionY = insets.top + (phone ? 178 : 88)
+  const { x: companionX, y: companionY } = companionPosition(width, height, insets, input.night ?? false)
   const trayHalf = phone ? 170 : 220
   const trayHeight = (phone ? CONFIG.discovery.mobileBadgeStampSize : CONFIG.discovery.badgeStampSize) + 30
   return [
@@ -184,7 +185,9 @@ export function zoneFade(c: Circle, zones: readonly Zone[], band: number = B.zon
 
 /**
  * Pick a spot for a bubble of radius `r`: 'scatter' anywhere on screen (the
- * first fill), 'bottom' just below the screen edge (a respawn). It never lands
+ * first fill), 'bottom' just below the screen edge (a bubble that drifted away),
+ * 'lower' somewhere in the lower part of the screen (a popped bubble, so a
+ * mashed field refills at once). It never lands
  * in a keep-clear zone and prefers not to overlap another bubble; when every
  * try overlaps it takes the least-overlapping one rather than fail.
  */
@@ -195,7 +198,7 @@ export function placeBubble(
   r: number,
   zones: readonly Zone[],
   others: readonly Circle[],
-  mode: 'scatter' | 'bottom',
+  mode: 'scatter' | 'bottom' | 'lower',
 ): Point {
   const margin = 12
   const minX = r + margin
@@ -205,8 +208,13 @@ export function placeBubble(
   let bestGap = -Infinity
   for (let attempt = 0; attempt < 30; attempt++) {
     const x = maxX > minX ? minX + (maxX - minX) * rng() : width / 2
-    const y = mode === 'bottom' ? height + r + 8 + rng() * r : r + (height - 2 * r) * rng()
-    if (inAnyZone({ x, y, r }, zones, mode === 'scatter' ? B.zoneFadePx / 2 : 6)) continue
+    const y =
+      mode === 'bottom'
+        ? height + r + 8 + rng() * r
+        : mode === 'lower'
+          ? height * B.refillTopFrac + r + (height * (1 - B.refillTopFrac) - 2 * r) * rng()
+          : r + (height - 2 * r) * rng()
+    if (inAnyZone({ x, y, r }, zones, mode === 'bottom' ? 6 : B.zoneFadePx)) continue
     const gap = others.reduce((g, o) => Math.min(g, Math.hypot(x - o.x, y - o.y) - (r + o.r)), Infinity)
     if (gap >= 0) return { x, y }
     if (gap > bestGap) {

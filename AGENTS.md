@@ -128,6 +128,7 @@ src/
   scenes/PlayScene.ts  the only scene
   companion/
     thoughtBubbleLogic.ts  pure matching engine & target generator (unit-tested)
+    companionLayout.ts     pure companion position, shared with Bubbles' keep-clear zone (unit-tested)
     thoughtCompanion.ts    presentation: idle bob, backflip, eating, sparkles
   challenges/
     model.ts         session-only per-game discovery and six authored rounds
@@ -212,8 +213,12 @@ buttons.
 
 Bubbles are persistent scenery built in `enter` (so `scene.add` is allowed
 there), at depth -60 so they drift behind the companion, tray and switcher. They
-fade out before reaching the keep-clear zones in `bubblesLogic.ts` (a copy of
-the companion's position lives there; update both if the companion moves).
+fade out before reaching the keep-clear zones in `bubblesLogic.ts`, which read
+the companion's position from the shared `companion/companionLayout.ts`, so
+moving the companion moves the zone. A popped bubble regrows within about a
+second in the lower screen, so a mashed field stays populated; a bubble that
+drifts off the top re-enters from the bottom. Entering a puzzle refills any
+popped bubbles so the dimmed backdrop is never empty.
 Every per-press effect (droplets, rings, hopping pictures, baby bubbles, puffs)
 still goes through `ctx.pool`. Browser tests find bubbles through
 `bubbleStates` in `scripts/browser-helpers.mjs`, not a production debug API.

@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { progressionPass } from './progression-pass.mjs'
 import { animalPass } from './animal-pass.mjs'
-import { holdEscape as holdEscapeOn, holdForPanel, observeGame, poppableBubbles, waitForRenderFrame } from './browser-helpers.mjs'
+import { bubbleStates, holdEscape as holdEscapeOn, holdForPanel, observeGame, poppableBubbles, waitForRenderFrame } from './browser-helpers.mjs'
 import { computeSwitcherLayout, parentButtonLayout } from '../src/switcherLayout.ts'
 
 // Not vite's default 4173, which other copies of the game may already be
@@ -55,6 +55,11 @@ process.on('SIGINT', () => {
   shutdown()
   process.exit(130)
 })
+
+/** The visible bubble within 12 px of a point, if any (a popped bubble is hidden, so none). */
+async function bubbleAt(target, point) {
+  return (await bubbleStates(target)).find((b) => b.visible && Math.hypot(b.x - point.x, b.y - point.y) < 12)
+}
 
 let browser
 try {
@@ -171,7 +176,7 @@ try {
   assert.ok(fresh.length >= 8, `expected about 10 bubbles on desktop, saw ${fresh.length}`)
   await page.mouse.click(fresh[0].x, fresh[0].y)
   await sleep(120)
-  assert.ok((await poppableBubbles(page)).length <= fresh.length - 1, 'a tap on a bubble pops it')
+  assert.ok(!(await bubbleAt(page, fresh[0])), 'the tapped bubble is gone (popped, not merely moved)')
   const beforeKey = (await poppableBubbles(page)).length
   await page.keyboard.press('m')
   await sleep(120)
@@ -184,8 +189,12 @@ try {
   await scribble([[160, 420], [520, 420]]) // a short drag, so most bubbles are still on screen
   await sleep(150)
   await page.screenshot({ path: sibling('bubbles') })
-  await sleep(2600)
-  assert.ok((await poppableBubbles(page)).length >= 6, 'popped bubbles return from the bottom')
+  // Growing-back bubbles count: the child sees them even before they are full size.
+  const onScreen = (await bubbleStates(page)).filter((b) => b.visible && b.alpha >= 0.3).length
+  assert.ok(onScreen >= 6, `mashing keeps the field populated, saw ${onScreen} of ${fresh.length} bubbles`)
+  await sleep(1800)
+  const refilled = (await poppableBubbles(page)).length
+  assert.ok(refilled >= fresh.length - 2, `popped bubbles grow back, saw ${refilled} of ${fresh.length}`)
 
   // Parents section: quick click stays in play; holding top-right Parents button opens it.
   const desktopParents = parentButtonLayout(1280, 800)
@@ -329,10 +338,10 @@ try {
     await phone.touchscreen.tap(...button(4, W, H))
     await sleep(900)
     const phoneBubbles = await poppableBubbles(phone)
-    assert.ok(phoneBubbles.length >= 4, `expected about 6 bubbles on a phone, saw ${phoneBubbles.length}`)
+    assert.ok(phoneBubbles.length >= 5, `expected about 6 bubbles on a phone, saw ${phoneBubbles.length}`)
     await phone.touchscreen.tap(phoneBubbles[0].x, phoneBubbles[0].y)
     await sleep(120)
-    assert.ok((await poppableBubbles(phone)).length <= phoneBubbles.length - 1, 'a touch pops the bubble under it')
+    assert.ok(!(await bubbleAt(phone, phoneBubbles[0])), 'a touch pops the bubble under it')
     await phone.touchscreen.tap(phoneBubbles[1].x, phoneBubbles[1].y)
     await sleep(200)
     const sweepers = (t) => [

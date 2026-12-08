@@ -25,6 +25,7 @@ export default defineConfig({
         'src/settings.ts',
         'src/splash.ts',
         'src/switcherLayout.ts',
+        'src/companion/companionLayout.ts',
         'src/modes/drawingMath.ts',
         'src/modes/danceLogic.ts',
         'src/modes/bubblesLogic.ts',

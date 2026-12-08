@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import type { Mode } from './modes'
-import { computeSwitcherLayout } from './switcherLayout'
+import { computeSwitcherLayout, unselectedScale } from './switcherLayout'
 
 interface Button {
   mode: Mode
@@ -43,7 +43,7 @@ export class ModeSwitcher {
     this.modes.forEach((mode, i) => {
       const x = centers[i]
       const selected = mode === opts.current
-      const scale = selected ? 1 : 0.8
+      const scale = selected ? 1 : unselectedScale(radius)
 
       const base = this.scene.add
         .image(x, y, 'circle')

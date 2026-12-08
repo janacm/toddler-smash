@@ -1,3 +1,4 @@
+import { companionPosition } from './companionLayout'
 import Phaser from 'phaser'
 import { CONFIG } from '../config'
 import type { ToyContext } from '../toys/types'
@@ -80,23 +81,7 @@ export class ThoughtCompanion {
    * Completely avoids intercepting touch corner holds.
    */
   layout(width: number, height: number, insets: { top: number; left: number }, night: boolean): void {
-    let x = insets.left + 54
-    let y = insets.top + 88
-
-    // On narrow screens (e.g. mobile phones < 600px wide), the switcher buttons
-    // sit across the top row. Drop companion cleanly below them and above Piano's explainer.
-    if (width < 600) {
-      y = insets.top + 178
-    }
-
-    if (night) {
-      const mx = width * 0.1 + insets.left
-      const my = height * 0.15
-      const r = Math.min(width, height) * 0.06
-      if (Math.hypot(x - mx, y - my) < r + 56) {
-        y = my + r + 44
-      }
-    }
+    const { x, y } = companionPosition(width, height, insets, night)
 
     this.container.setPosition(x, y)
     this.body.setTexture(`companion-dino${night ? '-night' : ''}`)

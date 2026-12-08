@@ -190,10 +190,12 @@ export const CONFIG = {
     swaySpeedMax: 1.1,
     /** Tap and sweep hit radius as a multiple of the bubble's radius. */
     hitSlop: 1.25,
-    /** A popped bubble returns from the bottom after this long (random in range), before tween timeScale. */
-    respawnMinMs: 700,
-    respawnMaxMs: 1800,
-    growInMs: 450,
+    /** A popped bubble returns after this long (random in range), before tween timeScale. */
+    respawnMinMs: 250,
+    respawnMaxMs: 650,
+    /** A popped bubble grows back in the part of the screen below this share of its height. */
+    refillTopFrac: 0.3,
+    growInMs: 320,
     /** Chance that a respawn is the single golden bubble. */
     goldenChance: 0.125,
     /** Pooled droplets per pop (Bedtime uses `nightDroplets`) and per golden star shower. */

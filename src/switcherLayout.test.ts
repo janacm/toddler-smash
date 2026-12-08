@@ -6,6 +6,7 @@ import {
   hitParentButton,
   parentButtonLayout,
   switcherLeftEdge,
+  unselectedScale,
 } from './switcherLayout'
 
 const VIEWPORTS = [
@@ -178,5 +179,23 @@ describe('top-right Parents button & non-overlap layout', () => {
 
     const insetRect = parentButtonLayout(390, 844, { top: 47, right: 0 })
     expect(hitParentButton({ x: insetRect.cx, y: insetRect.hitTop - 1 }, insetRect)).toBe(false)
+  })
+})
+
+describe('unselectedScale', () => {
+  it('shrinks to 0.8 on big buttons but keeps every drawn circle at least 48 px', () => {
+    expect(unselectedScale(36)).toBe(0.8)
+    expect(unselectedScale(24)).toBe(1)
+    for (const radius of [24, 26, 28, 30, 32, 36]) {
+      expect(radius * 2 * unselectedScale(radius)).toBeGreaterThanOrEqual(48)
+      expect(unselectedScale(radius)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  it('is real on the five-button phone layouts', () => {
+    for (const width of [320, 360, 390]) {
+      const { radius } = computeSwitcherLayout(width, 5, { top: 0, right: 0, left: 0 }, 844)
+      expect(radius * 2 * unselectedScale(radius)).toBeGreaterThanOrEqual(48)
+    }
   })
 })

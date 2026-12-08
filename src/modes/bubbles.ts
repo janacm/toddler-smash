@@ -60,6 +60,8 @@ interface Bubble {
   golden: boolean
   /** Poppable: on screen, not respawning. */
   alive: boolean
+  /** The last departure was a pop (it grows back in the lower screen), not a drift off the top. */
+  popped: boolean
   respawnAt: number
   fade: number
   wobble: number
@@ -77,6 +79,8 @@ interface Field {
 }
 
 let field: Field | undefined
+/** The context `enter` was given, for hooks (puzzle refill) that arrive without one. */
+let fieldCtx: ToyContext | undefined
 let playground = false
 let puzzleActive = false
 /** Last point of each finger's stroke, so a drag can test the whole segment. */
@@ -110,8 +114,8 @@ function placeAt(b: Bubble): void {
   b.container.setAlpha(b.fade * dim)
 }
 
-/** (Re)start a bubble from the bottom (or anywhere, on the first fill) with a grow-in. */
-function spawn(f: Field, b: Bubble, ctx: ToyContext, mode: 'scatter' | 'bottom'): void {
+/** (Re)start a bubble with a grow-in: from the bottom, anywhere, or in the lower screen. */
+function spawn(f: Field, b: Bubble, ctx: ToyContext, mode: 'scatter' | 'bottom' | 'lower'): void {
   const rng = () => ctx.rng.frac()
   const others = f.bubbles.filter((o) => o !== b && o.alive)
   b.r = pickRadius(f.range, rng)
@@ -252,6 +256,7 @@ function pop(f: Field, b: Bubble, ctx: ToyContext, sound = true): void {
   const tint = b.golden ? goldTint(ctx.mood.night) : ctx.color(b.colorIndex)
   const { x, y, r } = b
   const wasGolden = b.golden
+  b.popped = true
   park(b, ctx, B.respawnMinMs + (B.respawnMaxMs - B.respawnMinMs) * ctx.rng.frac())
 
   ring(ctx, x, y, tint, (r * 2) / 128 * 0.9, (r * 2) / 128 * 1.7)
@@ -359,6 +364,11 @@ function applyDim(): void {
 
 function setPuzzleActive(active: boolean): void {
   puzzleActive = active
+  // Entering a puzzle right after a barrage: refill the field so the dimmed backdrop is never empty.
+  if (active && field && fieldCtx) {
+    const f = field
+    for (const b of f.bubbles) if (!b.alive) spawn(f, b, fieldCtx, 'scatter')
+  }
   applyDim()
 }
 
@@ -380,6 +390,7 @@ function enter(ctx: ToyContext): () => void {
       insets,
       switcherLeft: sw.centers.length ? sw.centers[0] - sw.radius : width,
       switcherBottom: sw.y + sw.radius,
+      night: ctx.mood.night,
     }),
     night: ctx.mood.night,
   }
@@ -392,13 +403,14 @@ function enter(ctx: ToyContext): () => void {
     const container = ctx.scene.add.container(0, 0, [body, icon, shine]).setDepth(BODY_DEPTH).setVisible(false)
     const b: Bubble = {
       x: 0, y: 0, r: f.range.min, baseX: 0, age: 0, phase: 0, swayAmp: 0, swaySpeed: 1, rise: 30,
-      colorIndex: 0, shape: 'star', golden: false, alive: false, respawnAt: 0, fade: 1, wobble: 0,
+      colorIndex: 0, shape: 'star', golden: false, alive: false, popped: false, respawnAt: 0, fade: 1, wobble: 0,
       container, body, icon, shine,
     }
     f.bubbles.push(b)
     spawn(f, b, ctx, 'scatter')
   }
   field = f
+  fieldCtx = ctx
   lastPoint.clear()
 
   const onUpdate = (_time: number, delta: number) => {
@@ -409,7 +421,8 @@ function enter(ctx: ToyContext): () => void {
       const timeScale = ctx.scene.tweens.timeScale
       for (const b of f.bubbles) {
         if (!b.alive) {
-          if (!puzzleActive && now >= b.respawnAt) spawn(f, b, ctx, 'bottom')
+          // A popped bubble grows back in the lower screen; if it just drifted away it re-enters from the bottom.
+          if (!puzzleActive && now >= b.respawnAt) spawn(f, b, ctx, b.popped ? 'lower' : 'bottom')
           continue
         }
         // Bubbles hold still, dimmed, while a puzzle is on screen.
@@ -420,6 +433,7 @@ function enter(ctx: ToyContext): () => void {
         b.fade = zoneFade(b, f.zones)
         if (b.fade <= 0 || b.y < -b.r) {
           // Drifted into the top controls: slip away and return from the bottom.
+          b.popped = false
           park(b, ctx, 300 + 600 * ctx.rng.frac())
           continue
         }
@@ -438,7 +452,10 @@ function enter(ctx: ToyContext): () => void {
       ctx.scene.tweens.killTweensOf(b.container)
       b.container.destroy()
     }
-    if (field === f) field = undefined
+    if (field === f) {
+      field = undefined
+      fieldCtx = undefined
+    }
     lastPoint.clear()
     puzzleActive = false
     playground = false
