@@ -219,6 +219,13 @@ export const CONFIG = {
         attackMs: 12,
         /** Loudness of the fifth overtone on blips: a rich body. */
         harmonicGain: 0.25,
+        /**
+         * A soft "room": a small feedback-delay send on the synth. `wet` is the
+         * send level, `delayMs` the first delay time, `feedback` the loop gain
+         * (keep below 0.6 so the tail always dies out), `toneHz` the lowpass in
+         * the loop (lower = darker tail).
+         */
+        room: { wet: 0.15, delayMs: 70, feedback: 0.38, toneHz: 4200 },
       },
       /** Scales burst speed, spin and floor bounce. */
       motion: { speedScale: 1, spinScale: 1, bounceScale: 1 },
@@ -246,6 +253,8 @@ export const CONFIG = {
         attackMs: 80,
         /** Nearly pure fundamental: whisper-quiet overtone. */
         harmonicGain: 0.04,
+        /** A longer, darker, slightly wetter tail; the master volume is still lower. */
+        room: { wet: 0.2, delayMs: 110, feedback: 0.5, toneHz: 1800 },
       },
       motion: { speedScale: 0.55, spinScale: 0.3, bounceScale: 0.35 },
       decay: { glyphMs: 3800, shapeMs: 3400, rippleMs: 1400 },

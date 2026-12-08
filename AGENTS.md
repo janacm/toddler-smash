@@ -274,6 +274,11 @@ Breaking these breaks the actual requirement, so don't "clean them up":
   outside the scale will make thirty simultaneous presses dissonant. Synth
   methods (`play`, `playArpeggio`, `playWarmChord`, `playCue`) remain strictly
   consonant and scale-derived.
+- **The synth's room is not a voice.** `Synth.unlock` routes `master → limiter
+  (DynamicsCompressor) → destination` with a feedback-delay send. It holds no
+  oscillators, so voice accounting must not touch it. If any of its nodes is
+  missing or throws, the synth silently keeps the dry path. Keep `feedback`
+  below 0.6 so the tail always dies out.
 - **Respect `maxVoices`.** Uncapped oscillators clip into distortion under
   mashing. Even during peak combo celebrations, the warm chord is four voices
   and respects the voice cap.
@@ -428,6 +433,7 @@ certificate store import and Microsoft Trusted Signing via
 | "more things on screen" | `config.ts` → `limits.maxSprites` |
 | "more / fewer animal visits" | `config.ts` → `moods.*.animalSpawnWeight` |
 | "quieter / different sound" | `config.ts` → `moods.*.audio` |
+| "more / less echo, a bigger or darker room" | `config.ts` → `moods.*.audio.room` (`wet`, `delayMs`, `feedback` below 0.6, `toneHz`), `audio.ts` |
 | "different colours" | `config.ts` → `moods.*.palette` |
 | "bedtime should be darker / slower" | `config.ts` → `moods.bedtime` |
 | "a new sub-game" | new file in `src/modes/` |

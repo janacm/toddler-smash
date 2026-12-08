@@ -72,6 +72,33 @@ describe('CONFIG.moods', () => {
   })
 })
 
+describe('CONFIG.moods room', () => {
+  it('keeps the feedback loop stable and the send modest in every mood', () => {
+    for (const name of moods) {
+      const { room } = CONFIG.moods[name].audio
+      expect(room.feedback, name).toBeGreaterThanOrEqual(0)
+      expect(room.feedback, name).toBeLessThan(0.6)
+      expect(room.wet, name).toBeGreaterThan(0)
+      expect(room.wet, name).toBeLessThanOrEqual(0.4)
+      expect(room.delayMs, name).toBeGreaterThan(0)
+      expect(room.delayMs * 1.37, name).toBeLessThan(1000)
+    }
+  })
+
+  it('Daytime is subtle; Bedtime is darker, longer and wetter but not louder overall', () => {
+    const { daytime, bedtime } = CONFIG.moods
+    expect(daytime.audio.room.wet).toBeGreaterThanOrEqual(0.12)
+    expect(daytime.audio.room.wet).toBeLessThanOrEqual(0.18)
+    expect(bedtime.audio.room.toneHz).toBeLessThan(daytime.audio.room.toneHz)
+    expect(bedtime.audio.room.feedback).toBeGreaterThan(daytime.audio.room.feedback)
+    expect(bedtime.audio.room.delayMs).toBeGreaterThan(daytime.audio.room.delayMs)
+    expect(bedtime.audio.room.wet).toBeGreaterThanOrEqual(daytime.audio.room.wet)
+    // Worst-case loudness of dry plus tail, scaled by the master volume.
+    const loud = (m: (typeof CONFIG.moods)[MoodName]) => m.audio.volume * (1 + m.audio.room.wet / (1 - m.audio.room.feedback))
+    expect(loud(bedtime)).toBeLessThan(loud(daytime))
+  })
+})
+
 describe('CONFIG.audio', () => {
   // AGENTS.md: random mashing only sounds musical because every note is on
   // this scale. Changing it is a deliberate decision, not a tweak.
