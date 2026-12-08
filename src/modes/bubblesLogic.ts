@@ -206,23 +206,30 @@ export function placeBubble(
   const fallback: Point = { x: width / 2, y: height + r + 8 }
   let best: Point | null = null
   let bestGap = -Infinity
-  for (let attempt = 0; attempt < 30; attempt++) {
-    const x = maxX > minX ? minX + (maxX - minX) * rng() : width / 2
-    const y =
-      mode === 'bottom'
-        ? height + r + 8 + rng() * r
-        : mode === 'lower'
-          ? height * B.refillTopFrac + r + (height * (1 - B.refillTopFrac) - 2 * r) * rng()
-          : r + (height - 2 * r) * rng()
-    if (inAnyZone({ x, y, r }, zones, mode === 'bottom' ? 6 : B.zoneFadePx)) continue
-    const gap = others.reduce((g, o) => Math.min(g, Math.hypot(x - o.x, y - o.y) - (r + o.r)), Infinity)
-    if (gap >= 0) return { x, y }
-    if (gap > bestGap) {
-      best = { x, y }
-      bestGap = gap
+  // Prefer a spot clear of the whole fade band so a bubble starts fully opaque; on a cramped
+  // screen (a landscape phone) settle for half the band, then none, instead of giving up.
+  const pads = mode === 'bottom' ? [6] : [B.zoneFadePx, B.zoneFadePx / 2, 0]
+  for (const pad of pads) {
+    for (let attempt = 0; attempt < 30; attempt++) {
+      const x = maxX > minX ? minX + (maxX - minX) * rng() : width / 2
+      const y =
+        mode === 'bottom'
+          ? height + r + 8 + rng() * r
+          : mode === 'lower'
+            ? height * B.refillTopFrac + r + (height * (1 - B.refillTopFrac) - 2 * r) * rng()
+            : r + (height - 2 * r) * rng()
+      if (inAnyZone({ x, y, r }, zones, pad)) continue
+      const gap = others.reduce((g, o) => Math.min(g, Math.hypot(x - o.x, y - o.y) - (r + o.r)), Infinity)
+      if (gap >= 0) return { x, y }
+      if (gap > bestGap) {
+        best = { x, y }
+        bestGap = gap
+      }
     }
+    // A visible spot that only overlaps another bubble beats a wider clearance with no spot at all.
+    if (best) return best
   }
-  return best ?? fallback
+  return fallback
 }
 
 /**

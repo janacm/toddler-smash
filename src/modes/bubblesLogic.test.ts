@@ -1,3 +1,4 @@
+import { computeSwitcherLayout } from '../switcherLayout'
 import { companionPosition } from '../companion/companionLayout'
 import { describe, expect, it } from 'vitest'
 import { CONFIG } from '../config'
@@ -184,6 +185,28 @@ describe('zones', () => {
     expect(zoneFade({ x: 250, y: 190, r: 40 }, z, 100)).toBeCloseTo(0.5)
     expect(zoneFade({ x: 250, y: 130, r: 40 }, z)).toBe(0)
     expect(zoneFade({ x: 250, y: 700, r: 40 }, z)).toBe(1)
+  })
+})
+
+describe('placeBubble on a landscape phone', () => {
+  it('almost never falls back to a below-screen spot, even with the full fade clearance', () => {
+    const width = 844
+    const height = 390
+    const insets = { top: 0, right: 0, bottom: 0, left: 0 }
+    const sw = computeSwitcherLayout(width, 5, insets, height)
+    const zones = reservedZones({ width, height, insets, switcherLeft: sw.centers[0] - sw.radius, switcherBottom: sw.y + sw.radius })
+    const range = radiusRange(width, height)
+    let state = 12345
+    const rng = () => ((state = (state * 1664525 + 1013904223) % 4294967296) / 4294967296)
+    let offscreen = 0
+    const trials = 2000
+    for (const mode of ['scatter', 'lower'] as const) {
+      for (let i = 0; i < trials; i++) {
+        const p = placeBubble(rng, width, height, pickRadius(range, rng), zones, [], mode)
+        if (p.y > height) offscreen++
+      }
+    }
+    expect(offscreen / (trials * 2)).toBeLessThan(0.02)
   })
 })
 
