@@ -30,7 +30,14 @@ const actions = () => hooks.onAction.mock.calls.map(([action]) => action)
 beforeEach(() => {
   vi.useFakeTimers()
   vi.advanceTimersByTime(1000)
-  hooks = { onAction: vi.fn(() => false), onSmash: vi.fn(), onStroke: vi.fn(), onParentEscape: vi.fn() }
+  hooks = {
+    onAction: vi.fn(() => false),
+    onSmash: vi.fn(),
+    onStroke: vi.fn(),
+    onParentEscape: vi.fn(),
+    isParentButton: vi.fn(() => false),
+    onParentHold: vi.fn(),
+  }
   parent = document.createElement('div')
   document.body.appendChild(parent)
   uninstall = installInput(parent, hooks as unknown as InputHooks)
@@ -281,6 +288,154 @@ describe('grown-up corner hold', () => {
     pointer('pointermove', 1, window.innerWidth / 2, window.innerHeight / 2)
     vi.advanceTimersByTime(HOLD)
     expect(hooks.onParentEscape).not.toHaveBeenCalled()
+  })
+})
+
+describe('grown-up top-right button hold', () => {
+  const BTN = { left: 900, top: 6, right: 992, bottom: 34 }
+  const inBtn = (p: { x: number; y: number }) =>
+    p.x >= BTN.left && p.x <= BTN.right && p.y >= BTN.top && p.y <= BTN.bottom
+
+  let buttonVisible: boolean
+  let holdEvents: string[]
+  let buttonHooks: InputHooks
+
+  beforeEach(() => {
+    uninstall()
+    buttonVisible = true
+    holdEvents = []
+    buttonHooks = {
+      onAction: hooks.onAction,
+      onSmash: hooks.onSmash,
+      onStroke: hooks.onStroke,
+      onParentEscape: hooks.onParentEscape,
+      isParentButton: (p) => buttonVisible && inBtn(p),
+      onParentHold: (ev) => holdEvents.push(ev),
+    }
+    uninstall = installInput(parent, buttonHooks)
+  })
+
+  it('opens the panel once after holding the button for 3s without smashing or stroking', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    expect(holdEvents).toEqual(['start'])
+    expect(hooks.onSmash).not.toHaveBeenCalled()
+    expect(hooks.onAction).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(HOLD - 200)
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+
+    vi.advanceTimersByTime(400)
+    expect(hooks.onParentEscape).toHaveBeenCalledOnce()
+    expect(holdEvents).toEqual(['start', 'complete'])
+
+    // Holding much longer does not fire again
+    vi.advanceTimersByTime(HOLD * 2)
+    expect(hooks.onParentEscape).toHaveBeenCalledOnce()
+    expect(hooks.onStroke).not.toHaveBeenCalled()
+  })
+
+  it('does not emit cancel when released after completion and can open again', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD + 200)
+    pointer('pointerup', 10, 940, 20)
+    expect(holdEvents).toEqual(['start', 'complete'])
+    expect(hooks.onStroke).not.toHaveBeenCalled()
+
+    pointer('pointerdown', 11, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD + 200)
+    expect(hooks.onParentEscape).toHaveBeenCalledTimes(2)
+    expect(holdEvents).toEqual(['start', 'complete', 'start', 'complete'])
+  })
+
+  it('cancels on quick click or early release without opening', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(500)
+    pointer('pointerup', 10, 940, 20)
+    vi.advanceTimersByTime(HOLD)
+    expect(holdEvents).toEqual(['start', 'cancel'])
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+    expect(hooks.onStroke).not.toHaveBeenCalled()
+  })
+
+  it('cancels cleanly if the pointer slides outside the button before hold completes', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD / 2)
+    pointer('pointermove', 10, 800, 200)
+    vi.advanceTimersByTime(HOLD)
+    expect(holdEvents).toEqual(['start', 'cancel'])
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+    expect(hooks.onStroke).not.toHaveBeenCalled()
+  })
+
+  it('cancels when the pointer exits the viewport before hold completes', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD / 2)
+    const out = new Event('pointerout')
+    Object.defineProperties(out, {
+      pointerId: { value: 10 },
+      relatedTarget: { value: null },
+    })
+    window.dispatchEvent(out)
+    vi.advanceTimersByTime(HOLD)
+    expect(holdEvents).toEqual(['start', 'cancel'])
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+  })
+
+  it('completes when pointer moves slightly while remaining inside the button', () => {
+    pointer('pointerdown', 10, 910, 12, parent)
+    vi.advanceTimersByTime(HOLD / 2)
+    pointer('pointermove', 10, 960, 26)
+    vi.advanceTimersByTime(HOLD / 2 + 200)
+    expect(holdEvents).toEqual(['start', 'complete'])
+    expect(hooks.onParentEscape).toHaveBeenCalledOnce()
+    expect(hooks.onStroke).not.toHaveBeenCalled()
+  })
+
+  it('cancels an active button hold when the window loses focus', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD / 2)
+    window.dispatchEvent(new Event('blur'))
+    vi.advanceTimersByTime(HOLD)
+    expect(holdEvents).toEqual(['start', 'cancel'])
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+  })
+
+  it('treats pressing outside and dragging into the button as a normal stroke', () => {
+    pointer('pointerdown', 10, 500, 300, parent)
+    pointer('pointermove', 10, 940, 20)
+    pointer('pointerup', 10, 940, 20)
+    expect(holdEvents).toEqual([])
+    expect(hooks.onSmash).toHaveBeenCalledOnce()
+    expect(hooks.onStroke).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores a second pointer pressing the button while a hold is already active', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(1000)
+    pointer('pointerdown', 11, 950, 22, parent)
+    expect(hooks.onSmash).not.toHaveBeenCalled()
+    expect(holdEvents).toEqual(['start'])
+    vi.advanceTimersByTime(HOLD - 1000 + 200)
+    expect(hooks.onParentEscape).toHaveBeenCalledOnce()
+    expect(holdEvents).toEqual(['start', 'complete'])
+  })
+
+  it('cancels the button hold if Escape opens the panel first so it only fires once', () => {
+    key('keydown', 'Escape')
+    vi.advanceTimersByTime(500)
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD + 200)
+    expect(hooks.onParentEscape).toHaveBeenCalledOnce()
+    expect(holdEvents).toEqual(['start', 'cancel'])
+  })
+
+  it('cancels instead of opening if the button hides before the hold finishes', () => {
+    pointer('pointerdown', 10, 940, 20, parent)
+    vi.advanceTimersByTime(HOLD - 200)
+    buttonVisible = false
+    vi.advanceTimersByTime(400)
+    expect(hooks.onParentEscape).not.toHaveBeenCalled()
+    expect(holdEvents).toEqual(['start', 'cancel'])
   })
 })
 

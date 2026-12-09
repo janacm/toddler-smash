@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
 import { CONFIG } from '../src/config.ts'
-import { getPuzzle } from '../src/challenges/model.ts'
-import { challengeLayout, moveNode } from '../src/challenges/layout.ts'
+import { getPuzzle, hasShapeChoices } from '../src/challenges/model.ts'
+import { challengeLayout, moveNode, PERCH_NODES } from '../src/challenges/layout.ts'
+import { computeSwitcherLayout } from '../src/switcherLayout.ts'
 import { holdEscape, observeGame } from './browser-helpers.mjs'
 
-const GAMES = ['smash', 'piano', 'drawing']
+const GAMES = ['smash', 'piano', 'drawing', 'dance', 'bubbles']
 const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 390, height: 844 }
 
@@ -74,8 +75,8 @@ export async function progressionPass({ browser, url, sibling, watch }) {
     }
     const enter = async (discovered = false) => {
       cursor = 4
-      for (const node of discovered ? [0] : [0, 2, 6]) {
-        if (touch) await tap(layout().nodes[node])
+      for (const [step, node] of (discovered ? PERCH_NODES.slice(0, 1) : PERCH_NODES).entries()) {
+        if (touch) await tap(layout().perches[step])
         else {
           await moveTo(node)
           await press('Space')
@@ -129,7 +130,7 @@ export async function progressionPass({ browser, url, sibling, watch }) {
     }
     const solve = async (solved) => {
       const puzzle = getPuzzle(game, solved)
-      if (game === 'smash') for (const symbol of puzzle.answer) await shape(symbol)
+      if (hasShapeChoices(game)) for (const symbol of puzzle.answer) await shape(symbol)
       else if (game === 'piano') {
         for (const symbol of puzzle.answer) {
           if (!touch && solved === 0) {
@@ -174,8 +175,9 @@ export async function progressionPass({ browser, url, sibling, watch }) {
       }
       await state('puzzle', 0)
 
-      if (game === 'smash') {
-        await shape(2)
+      if (hasShapeChoices(game)) {
+        // A wrong first pick for each game's first puzzle (smash wants 0, dance 2, bubbles 1).
+        await shape(game === 'dance' ? 1 : game === 'bubbles' ? 0 : 2)
         await state('puzzle', 0)
       } else if (game === 'piano') {
         await pianoSymbol(0)
@@ -231,6 +233,22 @@ export async function progressionPass({ browser, url, sibling, watch }) {
       } else if (game === 'piano') {
         for (const note of [0, 1, 2, 0, 1, 2]) await pianoSymbol(note)
         await page.waitForTimeout(660)
+      } else if (game === 'dance') {
+        for (const [i, k] of ['j', 'd', 's', 'w'].entries()) {
+          if (touch) await tap({ x: 90 + i * 70, y: 260 })
+          else await press(k)
+          await page.waitForTimeout(CONFIG.moods[mood].minSpawnIntervalMs + 80)
+        }
+        await page.waitForTimeout(140)
+      } else if (game === 'bubbles') {
+        // Free-play pops with the earned power: baby bubbles ride along (pooled, so capped).
+        const { width, height } = dimensions()
+        for (const [i, k] of ['q', 'p', 'g', 'm'].entries()) {
+          if (touch) await tap({ x: width * (0.2 + i * 0.2), y: height * 0.55 })
+          else await press(k)
+          await page.waitForTimeout(CONFIG.moods[mood].minSpawnIntervalMs + 80)
+        }
+        await page.waitForTimeout(140)
       } else if (touch) {
         const cdp = await context.newCDPSession(page)
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 85, y: 340, id: 0 }] })
@@ -252,10 +270,11 @@ export async function progressionPass({ browser, url, sibling, watch }) {
       // Switching games never carries this game's challenge state into the other game.
       const other = game === 'smash' ? 'piano' : 'smash'
       const switchGame = async (name) => {
-        const { width } = dimensions()
+        const { width, height } = dimensions()
         const index = GAMES.indexOf(name)
-        // These centres come from ModeSwitcher.layout; switching is pointer-only during play.
-        await tap({ x: width - 26 - 46 - (GAMES.length - 1 - index) * 108, y: 26 + 46 })
+        const { y, centers } = computeSwitcherLayout(width, GAMES.length, undefined, height)
+        // These centres come from ModeSwitcher.layout via switcherLayout.ts; switching is pointer-only during play.
+        await tap({ x: centers[index], y })
       }
       await switchGame(other)
       await state('free', 0, other)

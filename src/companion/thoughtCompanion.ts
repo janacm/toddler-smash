@@ -1,3 +1,4 @@
+import { companionPosition } from './companionLayout'
 import Phaser from 'phaser'
 import { CONFIG } from '../config'
 import type { ToyContext } from '../toys/types'
@@ -23,7 +24,7 @@ export class ThoughtCompanion {
   private bubble: Phaser.GameObjects.Image
   private icon: Phaser.GameObjects.Image
   private target: ThoughtTarget | null = null
-  private gameMode: 'smash' | 'piano' | 'drawing' = 'smash'
+  private gameMode: 'smash' | 'piano' | 'drawing' | 'dance' | 'bubbles' = 'smash'
   private autoCycleTimer?: ReturnType<typeof setTimeout>
   private respawnTimer?: ReturnType<typeof setTimeout>
   private celebrating = false
@@ -51,8 +52,8 @@ export class ThoughtCompanion {
   }
 
   setGameMode(mode: string): void {
-    const validMode: 'smash' | 'piano' | 'drawing' =
-      mode === 'piano' || mode === 'drawing' ? mode : 'smash'
+    const validMode: 'smash' | 'piano' | 'drawing' | 'dance' | 'bubbles' =
+      mode === 'piano' || mode === 'drawing' || mode === 'dance' || mode === 'bubbles' ? mode : 'smash'
     if (this.gameMode !== validMode) {
       this.gameMode = validMode
       if (!this.celebrating) {
@@ -80,23 +81,7 @@ export class ThoughtCompanion {
    * Completely avoids intercepting touch corner holds.
    */
   layout(width: number, height: number, insets: { top: number; left: number }, night: boolean): void {
-    let x = insets.left + 54
-    let y = insets.top + 88
-
-    // On narrow screens (e.g. mobile phones < 600px wide), the switcher buttons
-    // sit across the top row (y ~= insets.top + 72). Drop companion below them.
-    if (width < 600) {
-      y = insets.top + 160
-    }
-
-    if (night) {
-      const mx = width * 0.1 + insets.left
-      const my = height * 0.15
-      const r = Math.min(width, height) * 0.06
-      if (Math.hypot(x - mx, y - my) < r + 56) {
-        y = my + r + 44
-      }
-    }
+    const { x, y } = companionPosition(width, height, insets, night)
 
     this.container.setPosition(x, y)
     this.body.setTexture(`companion-dino${night ? '-night' : ''}`)

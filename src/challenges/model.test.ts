@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { getPuzzle, Progression, type GameId } from './model'
+import { GAME_IDS, getPuzzle, hasShapeChoices, isGameId, Progression, type GameId } from './model'
 
-const games: readonly GameId[] = ['smash', 'piano', 'drawing']
+const games: readonly GameId[] = ['smash', 'piano', 'drawing', 'dance', 'bubbles']
 
 function discover(progress: Progression, game: GameId): void {
   for (let i = 0; i < 3; i++) progress.follow(game, true)
@@ -27,6 +27,8 @@ describe('authored puzzles', () => {
     expect([0, 2, 4].map(round => getPuzzle('piano', round).answer.length)).toEqual([2, 3, 4])
     expect([0, 2, 4].map(round => getPuzzle('drawing', round).answer.length)).toEqual([3, 4, 9])
     expect([0, 2, 4].map(round => getPuzzle('smash', round).kind)).toEqual(['match', 'pattern', 'memory'])
+    expect([0, 2, 4].map(round => getPuzzle('dance', round).kind)).toEqual(['match', 'pattern', 'memory'])
+    expect([0, 2, 4].map(round => getPuzzle('bubbles', round).kind)).toEqual(['match', 'pattern', 'memory'])
   })
 
   it('clamps rounds outside the range and uses whole round indexes', () => {
@@ -174,5 +176,40 @@ describe('puzzle answers', () => {
       for (const node of fingers) progress.answer('drawing', node)
     }
     expect(progress.state('drawing')).toMatchObject({ solved: 0, attempt: 0, view: 'puzzle' })
+  })
+})
+
+describe('game ids', () => {
+  it('lists every game once and recognises only them', () => {
+    expect(new Set(GAME_IDS).size).toBe(GAME_IDS.length)
+    expect(GAME_IDS.every(isGameId)).toBe(true)
+    expect(isGameId('dance')).toBe(true)
+    expect(isGameId('bubbles')).toBe(true)
+    expect(isGameId('chess')).toBe(false)
+  })
+
+  it('gives every game but Piano and Drawing shape choices', () => {
+    expect(GAME_IDS.filter(hasShapeChoices)).toEqual(['smash', 'dance', 'bubbles'])
+  })
+
+  it('gives Bubbles six shape puzzles ordered differently from Smash and Dance', () => {
+    const prompts = (game: GameId) => [0, 1, 2, 3, 4, 5].map(round => getPuzzle(game, round).prompt.join(''))
+    expect(prompts('bubbles')).toHaveLength(6)
+    expect(prompts('bubbles')).not.toEqual(prompts('smash'))
+    expect(prompts('bubbles')).not.toEqual(prompts('dance'))
+    for (let round = 0; round < 6; round++) {
+      const puzzle = getPuzzle('bubbles', round)
+      expect(puzzle.choices).toEqual([0, 1, 2])
+      expect(puzzle.answer.every(v => v >= 0 && v <= 2)).toBe(true)
+    }
+  })
+
+  it('keeps Bubbles progress independent and resets it with New player', () => {
+    const progress = new Progression()
+    discover(progress, 'bubbles')
+    expect(progress.state('bubbles').discovered).toBe(true)
+    expect(progress.state('dance').discovered).toBe(false)
+    progress.reset()
+    expect(progress.state('bubbles').discovered).toBe(false)
   })
 })

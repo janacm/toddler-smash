@@ -49,11 +49,18 @@ npm run test:rust  # desktop keyboard-lock rules (cargo test)
 (`splash.png`, `splash-bedtime.png`, `mobile-splash.png`) and checks it goes
 away once the game loads. Then it mashes Smash in Daytime (`latest.png`), taps the child's piano
 button and plays it (`piano.png`), scribbles in Drawing (`drawing.png`, and
-`drawing-faded.png` 6s later), opens the grown-up panel (`panel.png`), then
-switches to Bedtime + Smash and mashes again (`bedtime.png`). Then a 390×844
+`drawing-faded.png` 6s later), taps Dance and makes the human dancer move
+(`dance.png`), taps Bubbles, really pops a bubble with a click and a key, mashes,
+drags and checks popped bubbles return (`bubbles.png`), verifies the top-right **Parents** button ignores quick clicks,
+captures a mid-hold progress bar (`parent-button-hold.png`), and opens the
+Parents section with a real 3-second click-and-hold (`panel.png`), then
+switches to Bedtime + Smash, closes via Escape hold, and mashes again (`bedtime.png`),
+then pops Bubbles in Bedtime (`bedtime-bubbles.png`). Then a 390×844
 touch phone taps around (`mobile.png`), switches to piano (`mobile-piano.png`),
-draws with two fingers (`mobile-drawing.png`) and opens the panel with a real
-two-finger corner hold (`mobile-panel.png`). **Read the screenshots.** A
+draws with two fingers (`mobile-drawing.png`), dances (`mobile-dance.png`), pops bubbles with taps and a two-finger sweep (`mobile-bubbles.png`),
+opens the Parents section with a 3-second touch-and-hold on the top-right
+Parents button (`mobile-panel.png`), and closes it with a real two-finger
+corner hold. **Read the screenshots.** A
 visual change cannot be verified from a diff. **Mobile element obstruction
 verification**: Whenever making visual changes, always verify mobile viewports
 (e.g. iPhone 390×844 portrait) using headless screenshots (`mobile*.png`,
@@ -69,7 +76,7 @@ exits non-zero if the page logged any console error, so a green run means both
 "it looks like this" and "nothing threw."
 
 It also runs `scripts/progression-pass.mjs`: keyboard and touch discovery,
-all six authored puzzles and each reward in all three games, plus Bedtime
+all six authored puzzles and each reward in all five games, plus Bedtime
 Piano. Read `challenge-*.png`, `mobile-challenge-*.png` and
 `bedtime-challenge-piano-*.png`. That pass checks replay, wrong attempts,
 multi-touch rejection, game switching, resize, mood changes, New player and
@@ -84,7 +91,9 @@ turning a later R press into New player. Wait for `panel.visible` to change
 with a bounded timeout and release held input in `finally`; `holdForPanel` asserts
 that the elapsed hold time meets the 3-second hold requirement minus a tolerance
 margin. Keep scene observation in browser-test setup rather than adding a production
-debug API.
+debug API. Shared TypeScript helpers imported by these Node scripts use
+explicit `.ts` paths for runtime imports. The progression pass taps
+`layout.perches` for the firefly and `layout.nodes` for puzzle waypoints.
 
 The same run exercises `scripts/animal-pass.mjs`: D/S animal shortcuts,
 ordinary mouse and touch encounters, Bedtime styling, held-key repeats,
@@ -98,13 +107,15 @@ src/
   config.ts          all tunable numbers, including moods — try here first
   settings.ts        current mode / mood / corner buttons, saved to localStorage
   audio.ts           WebAudio synth, voice-capped, pentatonic; blip + piano voices
-  textures.ts        every shape drawn at runtime; no image files
+  textures.ts        procedural game shapes and texture setup
   animalTextures.ts  procedural dinosaur/shark faces, footprints and bubbles
   pool.ts            SpritePool + TextPool — the hard caps
   input.ts           logical PlayAction before cosmetic limits; shortcut defense
   gestures.ts        two-finger corner hold (the touch way into the panel)
   switcher.ts        the child's round sub-game buttons, top-right
-  parentPanel.ts     the grown-up panel: tappable buttons, scales to fit
+  switcherLayout.ts  pure top-right Parents button & mode-switcher geometry + safe-area fit (unit-tested)
+  parentButton.ts    subtle top-right click/touch-and-hold "Parents" button with wall-clock progress
+  parentPanel.ts     the Parents section: tappable buttons, scales to fit
   explainers.ts      pure explainer metadata for all sub-games & levels (unit-tested)
   explainerBanner.ts aesthetic translucent on-screen explainer banner
   explainerBannerLayout.ts pure mobile corridor calculation (unit-tested)
@@ -117,6 +128,7 @@ src/
   scenes/PlayScene.ts  the only scene
   companion/
     thoughtBubbleLogic.ts  pure matching engine & target generator (unit-tested)
+    companionLayout.ts     pure companion position, shared with Bubbles' keep-clear zone (unit-tested)
     thoughtCompanion.ts    presentation: idle bob, backflip, eating, sparkles
   challenges/
     model.ts         session-only per-game discovery and six authored rounds
@@ -127,7 +139,8 @@ src/
     types.ts         BadgeId (6 badges), ScratchCardId, definitions
     scratchModel.ts  pure ScratchGrid coverage math & ScratchCardModel playlist
     albumModel.ts    pure AlbumModel badge collection & RainbowRun detector
-    illustrations.ts procedural dinosaur, shark, and night sky illustrations
+    illustrations.ts original procedural cards and scratch cover
+    scratchScenes.ts new card compositions using local, licensed SVG art
     scratchCard.ts   mystery scratch card, mask erasure, auto-bloom celebration
     tray.ts          bottom dock, breathing stamp slots, interactive victory dance
   modes/             sub-games
@@ -139,6 +152,10 @@ src/
     choralEchoQueue.ts   capped, cancellable 3-note choral response queue
     drawing.ts       finger painting on a slowly fading RenderTexture
     drawingMath.ts   pure stroke / brush / pitch helpers (unit-tested)
+    dance.ts         articulated human dancer on a glowing stage
+    danceLogic.ts    pure move selection, limb kinematics and poses (unit-tested)
+    bubbles.ts       persistent rising bubbles: tap, key (nearest) and drag pops
+    bubblesLogic.ts  pure bubble count, radii, hit tests, zones, placement, pitch (unit-tested)
   toys/
     types.ts         SmashEvent, Toy, ToyContext
     index.ts         TOYS registry (Smash's toys) + playSmash
@@ -173,6 +190,11 @@ without either knowing about the other.
   because the child needs to reach each with one tap. Then:
   1. Draw its button icon in `textures.ts` and set `icon`.
   2. Add a pass to `scripts/screenshot.mjs` (bump `MODE_COUNT`) and read it.
+     Add the id to `GAME_IDS` in `challenges/model.ts` (use `isGameId` and
+     `hasShapeChoices` there instead of `name === 'x' ||` chains) and to
+     `GAMES` in `scripts/progression-pass.mjs`. `switcherLayout.ts` keeps five
+     buttons at least 48 px across on a 320 px phone; check that a sixth still
+     fits before adding one.
   3. Update `docs/grown-ups.md` (key table, Games, corner buttons), the
      README's sub-game list, and `docs/requirements.md`.
   4. Browser and home-screen installs switch automatically after the new
@@ -188,6 +210,19 @@ The child can switch sub-game with the corner buttons, but not mood, so
 Bedtime stays Bedtime. Sub-game switching is pointer-only on purpose: a
 keyboard shortcut would be mashed constantly. `C` in the panel hides the
 buttons.
+
+Bubbles are persistent scenery built in `enter` (so `scene.add` is allowed
+there), at depth -60 so they drift behind the companion, tray and switcher. They
+fade out before reaching the keep-clear zones in `bubblesLogic.ts`, which read
+the companion's position from the shared `companion/companionLayout.ts`, so
+moving the companion moves the zone. A popped bubble regrows within about a
+second in the lower screen, so a mashed field stays populated; a bubble that
+drifts off the top re-enters from the bottom and is skipped by keys and taps
+(`isOnScreen`) until its centre is visible. Entering a puzzle refills any
+popped bubbles so the dimmed backdrop is never empty.
+Every per-press effect (droplets, rings, hopping pictures, baby bubbles, puffs)
+still goes through `ctx.pool`. Browser tests find bubbles through
+`bubbleStates` in `scripts/browser-helpers.mjs`, not a production debug API.
 
 ### Hidden progression
 
@@ -262,6 +297,11 @@ Breaking these breaks the actual requirement, so don't "clean them up":
   outside the scale will make thirty simultaneous presses dissonant. Synth
   methods (`play`, `playArpeggio`, `playWarmChord`, `playCue`) remain strictly
   consonant and scale-derived.
+- **The synth's room is not a voice.** `Synth.unlock` routes `master → limiter
+  (DynamicsCompressor) → destination` with a feedback-delay send. It holds no
+  oscillators, so voice accounting must not touch it. If any of its nodes is
+  missing or throws, the synth silently keeps the dry path. Keep `feedback`
+  below 0.6 so the tail always dies out.
 - **Respect `maxVoices`.** Uncapped oscillators clip into distortion under
   mashing. Even during peak combo celebrations, the warm chord is four voices
   and respects the voice cap.
@@ -272,11 +312,16 @@ Breaking these breaks the actual requirement, so don't "clean them up":
 - **Ignore `ev.repeat` in keydown.** A held key fires ~30x/sec; a forearm on the
   keyboard should produce one burst per key, then quiet.
 - **No new scenes, menus, or modal states** without a way out that a
-  non-reader can find. The grown-up panel (hold Escape 3s, or hold the
-  top-left and bottom-right corners 3s on touch) is the one exception and
-  it's deliberately hard to reach by accident.
-- **No image or audio files.** Everything is drawn or synthesized in code, so an
-  agent can read and change every asset. Adding a `.png` breaks that property.
+  non-reader can find. The Parents section (hold the top-right **Parents** button
+  for 3s, hold Escape 3s, or hold the top-left and bottom-right corners 3s on
+  touch) is the one exception and it's deliberately hard to reach by accident.
+  The top-right Parents button stays visible even when `childCanSwitch` is off,
+  hides while `ParentPanel` is open, uses real wall-clock timing for hold progress
+  (unaffected by Bedtime `timeScale`), and shares layout math in `switcherLayout.ts`
+  so it stays disjoint from `ModeSwitcher`, `#edge-logo`, and puzzle buttons.
+- **Draw or synthesize game assets in code.** Scratch-card illustrations may
+  use reviewed, licensed SVGs under `src/discovery/art/`. Keep them bundled
+  for offline play and record their source and license in `docs/scratch-art.md`.
 - **Errors are swallowed globally** (`src/main.ts`). Keep it that way. A stack
   trace on screen is a failure of the core requirement.
 - **In the desktop app, the grown-up panel's Q is the only way out.** Window
@@ -416,15 +461,19 @@ the actual release path works.
 | "more things on screen" | `config.ts` → `limits.maxSprites` |
 | "more / fewer animal visits" | `config.ts` → `moods.*.animalSpawnWeight` |
 | "quieter / different sound" | `config.ts` → `moods.*.audio` |
+| "more / less echo, a bigger or darker room" | `config.ts` → `moods.*.audio.room` (`wet`, `delayMs`, `feedback` below 0.6, `toneHz`), `audio.ts` |
 | "different colours" | `config.ts` → `moods.*.palette` |
 | "bedtime should be darker / slower" | `config.ts` → `moods.bedtime` |
 | "a new sub-game" | new file in `src/modes/` |
 | "the piano should do X" | `src/modes/piano.ts` |
+| "the dancer should do X" | `src/modes/dance.ts`, `src/modes/danceLogic.ts` |
+| "bubbles should do X" (count, size, speed, pop effects, golden bubble) | `config.ts` → `bubbles`, `src/modes/bubbles.ts`, `src/modes/bubblesLogic.ts` |
 | "thicker brush / drawing fades slower" | `config.ts` → `drawing` |
 | "new effect when you press a key" | new file in `src/toys/` |
 | "letters should do X" | `src/toys/letterPop.ts` |
 | "stop key X doing a browser thing" | `src/input.ts` |
 | "the grown-up menu should have X" | `src/parentPanel.ts` + `PlayScene.runPanelAction` |
+| "top-right Parents button / hold UI" | `src/switcherLayout.ts`, `src/parentButton.ts`, `src/input.ts` |
 | "text explainers / level guide" | `src/explainers.ts`, `src/explainerBanner.ts`, `src/explainerBannerLayout.ts`, `src/parentPanel.ts` |
 | "idle hint timing / firefly shake / arrows" | `src/config.ts` → `hints`, `src/hints.ts`, `src/challenges/controller.ts` |
 | "looks wrong on a phone" | `safeArea.ts`, `config.ts` → `piano`, then `mobile*.png` |
@@ -445,7 +494,8 @@ value; that's what the screenshots are for. The checks, in order:
    brush / pitch maths, the corner-hold gesture, settings parsing and saving,
    toy routing, the loading splash (mood colours match `index.html`, saved
    mood picked, fades on time or on a press), keyboard and pointer input (repeats ignored, browser shortcuts
-   swallowed, rate limit, both grown-up holds), mood config invariants (panel
+   swallowed, rate limit, Escape/corner/top-right-button holds), top-right
+   non-overlap layout (`switcherLayout.test.ts`), mood config invariants (panel
    keys unique, bedtime calmer than daytime, volume below clipping, pentatonic
    scale), session progression and wrong-answer resets, ordered route closure,
    shared challenge geometry, and capped/cancelled echoes.

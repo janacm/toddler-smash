@@ -3,15 +3,13 @@
 Everything a parent needs to run Toddler Smash. For building and installing the
 desktop app, see [desktop.md](desktop.md).
 
-## The grown-up menu
+## The Parents section
 
-**Hold Escape for 3 seconds.** A dark panel appears and the game pauses behind
-it. Hold Escape for 3 seconds again to hide it. A toddler mashing keys
-essentially never holds one key that long, which is why this is the way in.
+**Click or tap and hold the "Parents" button in the top-right corner for 3 seconds.** A subtle pill with a padlock sits above the game buttons—it fills with a progress bar as you hold, then opens the **Parents section** and pauses the game behind it. A quick tap or accidental brush never opens it (it briefly cues "Hold 3s" and stays in play), and it stays reachable even when you hide the child's game-switcher buttons.
 
-**On a phone or tablet:** put one finger on the top-left corner and one on
-the bottom-right corner, and hold both for 3 seconds. Small hands can't span
-the screen like that, so it's just as hard to hit by accident.
+**Or hold Escape for 3 seconds.** Hold Escape for 3 seconds again to hide it. A toddler mashing keys essentially never holds one key that long, which is why this is also a way in.
+
+**Or on a phone or tablet:** put one finger on the top-left corner and one on the bottom-right corner, and hold both for 3 seconds. Small hands can't span the screen like that, so it's just as hard to hit by accident.
 
 Every option in the menu is also a button you can tap. On a keyboard:
 
@@ -20,6 +18,8 @@ Every option in the menu is also a button you can tap. On a keyboard:
 | **1** | Smash game |
 | **2** | Piano game |
 | **3** | Drawing game |
+| **4** | Dance game |
+| **5** | Bubbles game |
 | **G** | Level guide: see full text explainers for all 6 levels & powers |
 | **E** | Toggle on-screen text explainers on or off |
 | **D** | Daytime mood |
@@ -68,20 +68,41 @@ away over about half a minute, so the screen never fills up and there's
 nothing to clear.
 
 Drawing also features a mystery scratch-off card in the center of the canvas.
+There are 13 pictures to uncover, including a fox in the woods, a rocket in
+space, a penguin on the ice, and a dragon by a castle. All pictures work
+offline. See [art credits](scratch-art.md).
 As small fingers scribble across the pearlescent coating, the mask rubs away to
-reveal a secret illustration (a friendly dinosaur in a glade, an ocean reef
-shark, or a starlit night sky). Clearing about three-quarters of the card triggers
-an auto-bloom celebration: the mask dissolves, stars burst, a pentatonic fanfare
-plays, and a discovery badge unlocks into the child's album before cycling to the
-next mystery card.
+reveal the illustration. When about three-quarters of the card is clear, the
+rest of the mask dissolves, stars burst, and a short tune plays. Some pictures
+unlock a badge in the child's album. The next card appears automatically.
+
+**Dance.** A friendly human dancer stands on a glowing dance floor stage. Every
+tap, click, drag, or key press makes them perform joyful moves—jumping, disco
+pointing, spinning, waving, clapping, doing the robot, kicking, and boogieing—to
+pentatonic beats with glowing floor tiles and bursting shapes. Dragging a finger
+leads the dancer to lean and reach toward it. Key shortcuts (**J** jump, **D**
+disco, **S** spin, **W** wave, **C** clap, **R** robot, **K** kick, **B** boogie,
+plus **1–7**) trigger specific signature moves.
+
+**Bubbles.** Big, soft, see-through bubbles with a little picture inside (a
+star, heart, triangle, square, circle or ring) float slowly up the screen and
+sway. A tap or click pops the bubble under it, and the picture hops out and
+drifts away. Any key pops the bubble nearest to where that key sits on the
+keyboard, so a child who can't aim a pointer can still mash and pop something
+every time; if every bubble has just been popped, the key blows a small puff
+instead. Dragging a finger pops every bubble it sweeps through. A tap that
+misses still ripples and plays a soft note. Bigger bubbles sound lower, and an
+occasional golden bubble gives a bigger shower of stars and a warm chord. Popped
+bubbles return from the bottom. Bubbles fade out before reaching the corner
+buttons, so they never get in the way of them.
 
 **The thought-bubble companion.** A sweet little baby dinosaur sits in the
 top-left corner with a soft thought bubble showing a picture: a shape or animal
-in Smash, a note or animal key in Piano, or a colour in Drawing. If the child
-happens to match it, the companion does a joyful backflip, eats the icon, and
-showers sparkles with a happy chime. If they ignore it, nothing happens: there
-are no timers, no scores, and no sad faces, and the thought quietly changes on
-its own after a while.
+in Smash, a note or animal key in Piano, a colour in Drawing, or a shape or
+colour in Dance and in Bubbles (the picture inside a bubble, or its colour). If the child happens to match it, the companion does a joyful
+backflip, eats the icon, and showers sparkles with a happy chime. If they ignore
+it, nothing happens: there are no timers, no scores, and no sad faces, and the
+thought quietly changes on its own after a while.
 
 Every note is on the same five-note scale, so there are no wrong notes, and
 mashing still sounds like music.
@@ -93,7 +114,7 @@ in Piano) displays the child's collection of discovered stamps:
 - **Dinosaur**: Unlocked by meeting a dinosaur (or pressing D in Smash).
 - **Shark**: Unlocked by meeting a reef shark (or pressing S in Smash).
 - **Rainbow**: Unlocked by playing a 5-note pentatonic run on the Piano.
-- **Leaf, Wave, Moon**: Unlocked by unmasking each mystery scratch card in Drawing.
+- **Leaf, Wave, Moon**: Unlocked by revealing woodland, ocean, and space or night-sky cards in Drawing.
 
 Empty slots are faint silhouette discs that never intercept taps or get in the
 way of play. Unlocked badges become animated breathing stamps. Tapping any
@@ -117,6 +138,8 @@ Each game has three tiers, with two puzzles in each tier:
 | Smash | Match a silhouette | Continue an alternating pattern | Remember three shapes | Place stars that connect into a garden |
 | Piano | Copy two notes | Copy three notes | Copy four notes | Each played note can receive a quiet echo |
 | Drawing | Connect a straight path | Follow a bent path | Close a shape | Paint mirrored rainbow strokes and stickers |
+| Dance | Match a silhouette | Continue an alternating pattern | Remember three moves | Two synchronized backup dancers join the stage |
+| Bubbles | Match a shape | Continue an alternating pattern | Remember three shapes | Every pop releases three small baby bubbles |
 
 Watch and listen to the demonstration, or start playing immediately. The
 curved-arrow picture replays it. An incorrect answer quietly restarts the
@@ -163,8 +186,8 @@ The banner passes taps straight through so a toddler cannot get stuck.
 Grown-ups can also inspect the full level breakdown directly from the
 grown-up menu:
 - Tap **Level Guide (all 6 levels)** (or press **G**) to view an aesthetic card
-  listing every tier, level goal, and creative power for Smash, Piano, and
-  Drawing.
+  listing every tier, level goal, and creative power for Smash, Piano,
+  Drawing, Dance, and Bubbles.
 - Toggle **Explainers on screen** (or press **E**) if you prefer a purely
   text-free screen for toddlers.
 
@@ -183,10 +206,10 @@ Bedtime.
 ## Letting the child switch games
 
 With the corner buttons on (the default), each game has its own round picture
-button in the top-right corner: a star for Smash, a little piano for Piano,
-and a crayon for Drawing. Tapping or clicking one switches games; the current
-game's button is the bigger one. Games aren't inside each other, so every
-game is always one tap away.
+button in the top-right corner: a star for Smash, a little piano for Piano, a
+crayon for Drawing, and a dancing figure for Dance, and three bubbles for Bubbles. Tapping or clicking one
+switches games; the current game's button is the bigger one. Games aren't
+inside each other, so every game is always one tap away.
 
 They only respond to taps and clicks, not keys, so mashing the keyboard won't
 flip games back and forth. If they're switching too often, or you want them on

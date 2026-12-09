@@ -28,9 +28,7 @@ npm install
 npm run dev      # then open http://127.0.0.1:5173
 ```
 
-For actual toddler use, open the grown-up menu (**hold Escape for 3 seconds**,
-or on a touch screen **hold the top-left and bottom-right corners for 3
-seconds**) and choose Full screen.
+For actual toddler use, open the **Parents section** (**click or tap and hold the top-right Parents button for 3 seconds**, **hold Escape for 3 seconds**, or on a touch screen **hold the top-left and bottom-right corners for 3 seconds**) and choose Full screen.
 
 ## Sub-games and moods
 
@@ -40,11 +38,19 @@ seconds**) and choose Full screen.
   the key under them, and taps play the key they land on.
 - **Drawing**: finger-paint rainbow lines that hum as they go; keys stamp
   letters and shapes. Old drawing fades, so there's nothing to clear.
+- **Dance**: an articulated human dancer on a glowing stage who jumps, spins,
+  waves, claps, kicks, does the robot, and boogies when you press keys, tap, or
+  drag.
+- **Bubbles**: big soft bubbles with a little picture inside float up the
+  screen. A tap pops the one under the finger, any key pops the bubble nearest
+  that key's place on the keyboard, and dragging pops everything it sweeps
+  through. Nothing needs aiming, so a two-year-old can mash the keyboard and
+  still pop something every time. An occasional golden bubble sings a chord.
 
 Each runs in a **Daytime** mood (bright and calm) or a **Bedtime** mood
 (starry navy sky, pastels, slow motion, soft low notes). In the grown-up menu,
-press **1**/**2**/**3** to pick a game, **D**/**B** to pick a mood, and **C** to
-show or hide the round corner buttons that let the child switch games
+press **1**/**2**/**3**/**4**/**5** to pick a game, **D**/**B** to pick a mood, and
+**C** to show or hide the round corner buttons that let the child switch games
 themselves. Choices are remembered. The full parent guide, including what to
 set up before playtime, is in [docs/grown-ups.md](docs/grown-ups.md).
 
@@ -59,6 +65,11 @@ Each game has two authored puzzles in each of three tiers:
   capped at four pending echoes.
 - **Drawing:** trace straight paths, bent paths, then closed shapes on a 3×3
   grid. Earn mirrored rainbow strokes and stickers.
+- **Dance:** silhouette matching, alternating patterns, then three-step dance
+  routines. Complete all six to bring two synchronized backup dancers onto the
+  stage.
+- **Bubbles:** shape matching, alternating patterns, then three-shape memory.
+  Complete all six and every pop releases three small baby bubbles.
 
 No timers or written instructions. Incorrect answers restart the current
 attempt; the back picture or Backspace returns to free play. Arrows move a
@@ -122,10 +133,9 @@ discovery and the target pacing of roughly 20–40 seconds per tier.
 ## Extending it
 
 Every visual effect is a self-contained "toy" in `src/toys/`. Adding one is a
-new file plus one line in the registry. All artwork is drawn in code and all
-sound is synthesized — there are no binary assets anywhere in the repo, which
-means an AI agent can read and modify every part of how the game looks and
-sounds.
+new file plus one line in the registry. The game draws its effects in code
+and synthesizes its sound. Drawing’s [scratch cards](docs/scratch-art.md)
+combine code-drawn scenery with bundled, editable vector illustrations.
 
 See [AGENTS.md](AGENTS.md) for architecture, conventions, and the
 build-and-screenshot verification loop, and

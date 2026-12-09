@@ -165,6 +165,51 @@ export const CONFIG = {
     fadeAlpha: 0.03,
   },
 
+  /** The bubbles sub-game: persistent targets that a finger or any key can pop. */
+  bubbles: {
+    /** How many bubbles float at once. Bedtime removes `nightFewer`, never below `minCount`. */
+    desktopCount: 10,
+    phoneCount: 6,
+    compactCount: 7,
+    nightFewer: 2,
+    minCount: 4,
+    /** Radius as a share of the screen's short side, clamped. Phones never go below 44 px. */
+    minRadiusFrac: 0.12,
+    minRadiusFloor: 44,
+    minRadiusCeil: 60,
+    maxRadiusFrac: 0.2,
+    maxRadiusFloor: 66,
+    maxRadiusCeil: 100,
+    /** Rise speed in px per second (a random value in the range), before mood scaling. */
+    riseMin: 30,
+    riseMax: 52,
+    /** Sideways sway: amplitude in px, and speed in radians per second. */
+    swayMin: 10,
+    swayMax: 26,
+    swaySpeedMin: 0.5,
+    swaySpeedMax: 1.1,
+    /** Tap and sweep hit radius as a multiple of the bubble's radius. */
+    hitSlop: 1.25,
+    /** A popped bubble returns after this long (random in range), before tween timeScale. */
+    respawnMinMs: 250,
+    respawnMaxMs: 650,
+    /** A popped bubble grows back in the part of the screen below this share of its height. */
+    refillTopFrac: 0.3,
+    growInMs: 320,
+    /** Chance that a respawn is the single golden bubble. */
+    goldenChance: 0.125,
+    /** Pooled droplets per pop (Bedtime uses `nightDroplets`) and per golden star shower. */
+    droplets: 6,
+    nightDroplets: 4,
+    goldenStars: 14,
+    /** Baby bubbles per pop once the playground power is earned. */
+    babyBubbles: 3,
+    /** Bubbles fade out over this many px before reaching a keep-clear zone at the top. */
+    zoneFadePx: 60,
+    /** A bubble this faded or less cannot be popped. */
+    minHitAlpha: 0.25,
+  },
+
   /**
    * The loading splash in index.html. It stays up at least `minVisibleMs`
    * from page load so a quick load doesn't flash it, unless the child presses
@@ -219,6 +264,13 @@ export const CONFIG = {
         attackMs: 12,
         /** Loudness of the fifth overtone on blips: a rich body. */
         harmonicGain: 0.25,
+        /**
+         * A soft "room": a small feedback-delay send on the synth. `wet` is the
+         * send level, `delayMs` the first delay time, `feedback` the loop gain
+         * (keep below 0.6 so the tail always dies out), `toneHz` the lowpass in
+         * the loop (lower = darker tail).
+         */
+        room: { wet: 0.15, delayMs: 70, feedback: 0.38, toneHz: 4200 },
       },
       /** Scales burst speed, spin and floor bounce. */
       motion: { speedScale: 1, spinScale: 1, bounceScale: 1 },
@@ -246,6 +298,8 @@ export const CONFIG = {
         attackMs: 80,
         /** Nearly pure fundamental: whisper-quiet overtone. */
         harmonicGain: 0.04,
+        /** A longer, darker, slightly wetter tail; the master volume is still lower. */
+        room: { wet: 0.2, delayMs: 110, feedback: 0.5, toneHz: 1800 },
       },
       motion: { speedScale: 0.55, spinScale: 0.3, bounceScale: 0.35 },
       decay: { glyphMs: 3800, shapeMs: 3400, rippleMs: 1400 },

@@ -1,4 +1,5 @@
 import type { GameId } from './model'
+import { cardRect, SCRATCH_CARD_BOTTOM_INSET } from '../modes/drawingMath.ts'
 
 export interface Point { x: number; y: number }
 export interface BoardLayout {
@@ -11,6 +12,8 @@ export interface BoardLayout {
   radius: number
 }
 
+export const PERCH_NODES = [0, 2, 6] as const
+
 /** Shared by the renderer, hit testing, keyboard pen, and browser checks. */
 export function challengeLayout(
   width: number, height: number, game: GameId,
@@ -19,7 +22,10 @@ export function challengeLayout(
   const compact = height < 500
   const left = inset.left + (width - inset.left - inset.right) * 0.2
   const right = width - inset.right - (width - inset.left - inset.right) * 0.2
-  const top = compact ? height * 0.42 : Math.max(inset.top + 230, height * 0.3)
+  const controlY = compact ? inset.top + 140 : inset.top + 152
+  const top = compact
+    ? Math.max(height * 0.42, controlY + 34 + 12)
+    : Math.max(inset.top + 230, height * 0.3)
   const bottom = compact ? height - inset.bottom - 35
     : game === 'piano' ? height * 0.54 - 30
       : Math.min(height - inset.bottom - 100, top + Math.min(width, height) * 0.52)
@@ -27,11 +33,21 @@ export function challengeLayout(
     x: left + (i % 3) * (right - left) / 2,
     y: top + Math.floor(i / 3) * Math.max(60, bottom - top) / 2,
   }))
-  const controlY = compact ? 128 : inset.top + 152
+  // In compact view, puzzle controls sit below the top-right switcher. The
+  // board's top row is positioned below the controls above.
+  const perches = PERCH_NODES.map(node => nodes[node])
+  if (game === 'drawing' && height >= width * 1.45) {
+    const card = cardRect(width, height, SCRATCH_CARD_BOTTOM_INSET)
+    // Portrait drawing cards span the board's width. Keep the animated
+    // entrance targets and their tap areas clear of the scratch surface.
+    perches[0] = { x: left, y: card.y - 55 }
+    perches[1] = { x: right, y: card.y - 55 }
+    perches[2] = { x: left, y: card.y + card.height + 65 }
+  }
   return {
     nodes,
     choices: [nodes[3], nodes[4], nodes[5]],
-    perches: [nodes[0], nodes[2], nodes[6]],
+    perches,
     back: { x: inset.left + 40, y: controlY },
     replay: { x: width - inset.right - 40, y: controlY },
     promptY: compact ? 125 : top - 55,

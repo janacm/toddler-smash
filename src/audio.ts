@@ -3,6 +3,18 @@ import { comboChordIndices, comboNoteIndex } from './combo'
 
 type MoodAudio = Mood['audio']
 
+/** Second delay time as a multiple of the first, so the echoes never line up. */
+const DELAY_B_RATIO = 1.37
+
+interface Room {
+  comp: DynamicsCompressorNode
+  delayA: DelayNode
+  delayB: DelayNode
+  tone: BiquadFilterNode
+  feedback: GainNode
+  wet: GainNode
+}
+
 /** Toy voices share the same pentatonic notes, mood volume and voice cap. */
 export type Voice = 'blip' | 'piano' | 'dinosaur' | 'bubble' | 'pop' | 'choral'
 
@@ -50,6 +62,8 @@ export class Synth {
   private mood: MoodAudio = CONFIG.moods.daytime.audio
   private lastCueAt = Number.NEGATIVE_INFINITY
   private activeVoiceCleanups: Array<() => void> = []
+  /** The soft room send; null on devices without the nodes (dry path). */
+  private room: Room | null = null
 
   constructor() {
     const { scaleSemitones, rootHz, octaves } = CONFIG.audio
@@ -79,7 +93,8 @@ export class Synth {
         this.ctx = new Ctor()
         this.master = this.ctx.createGain()
         this.master.gain.value = this.mood.volume
-        this.master.connect(this.ctx.destination)
+        this.room = this.buildRoom(this.ctx, this.master, this.mood.room)
+        if (!this.room) this.master.connect(this.ctx.destination)
       }
       if (this.ctx.state === 'suspended') void this.ctx.resume()
     } catch {
@@ -93,6 +108,73 @@ export class Synth {
     this.mood = audio
     if (this.ctx && this.master) {
       this.master.gain.setTargetAtTime(audio.volume, this.ctx.currentTime, 0.15)
+      const room = this.room
+      if (room) {
+        try {
+          const t = this.ctx.currentTime
+          room.wet.gain.setTargetAtTime(audio.room.wet, t, 0.2)
+          room.feedback.gain.setTargetAtTime(audio.room.feedback, t, 0.2)
+          room.tone.frequency.setTargetAtTime(audio.room.toneHz, t, 0.2)
+          room.delayA.delayTime.setTargetAtTime(audio.room.delayMs / 1000, t, 0.3)
+          room.delayB.delayTime.setTargetAtTime((audio.room.delayMs * DELAY_B_RATIO) / 1000, t, 0.3)
+        } catch {
+          /* the room is a nicety; the dry signal is unaffected */
+        }
+      }
+    }
+  }
+
+  /**
+   * master -> limiter -> destination, plus a send through a small feedback
+   * delay network (two delays, a lowpass in the loop) into the limiter. Not a
+   * voice: it holds no oscillators, so voice accounting never sees it. Any
+   * missing or throwing node means the dry path, silently.
+   */
+  private buildRoom(ctx: AudioContext, master: GainNode, settings: MoodAudio['room']): Room | null {
+    const nodes: AudioNode[] = []
+    try {
+      const comp = ctx.createDynamicsCompressor()
+      nodes.push(comp)
+      comp.threshold.value = -14
+      comp.knee.value = 12
+      comp.ratio.value = 4
+      comp.attack.value = 0.005
+      comp.release.value = 0.2
+      const delayA = ctx.createDelay(1)
+      nodes.push(delayA)
+      const delayB = ctx.createDelay(1)
+      nodes.push(delayB)
+      const tone = ctx.createBiquadFilter()
+      nodes.push(tone)
+      const feedback = ctx.createGain()
+      nodes.push(feedback)
+      const wet = ctx.createGain()
+      nodes.push(wet)
+
+      delayA.delayTime.value = settings.delayMs / 1000
+      delayB.delayTime.value = (settings.delayMs * DELAY_B_RATIO) / 1000
+      tone.type = 'lowpass'
+      tone.frequency.value = settings.toneHz
+      feedback.gain.value = settings.feedback
+      wet.gain.value = settings.wet
+
+      comp.connect(ctx.destination)
+      master.connect(comp)
+      master.connect(delayA)
+      delayA.connect(tone)
+      tone.connect(delayB)
+      delayB.connect(feedback)
+      feedback.connect(delayA)
+      tone.connect(wet)
+      delayB.connect(wet)
+      wet.connect(comp)
+      return { comp, delayA, delayB, tone, feedback, wet }
+    } catch {
+      for (const node of nodes) {
+        try { node.disconnect() } catch { /* never connected */ }
+      }
+      try { master.disconnect() } catch { /* never connected */ }
+      return null
     }
   }
 

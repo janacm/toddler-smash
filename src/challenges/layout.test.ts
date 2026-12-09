@@ -1,8 +1,9 @@
+import { cardRect, SCRATCH_CARD_BOTTOM_INSET } from '../modes/drawingMath'
 import { describe, expect, it } from 'vitest'
 import { challengeLayout, crossedNodes, distanceToSegment, hit, moveNode } from './layout'
 import type { GameId } from './model'
 
-const games: readonly GameId[] = ['smash', 'piano', 'drawing']
+const games: readonly GameId[] = ['smash', 'piano', 'drawing', 'dance', 'bubbles']
 
 describe('challengeLayout', () => {
   it.each(games)('gives %s the same row-major grid used by choices and entrance perches', game => {
@@ -35,7 +36,7 @@ describe('challengeLayout', () => {
   it.each(games)('fits %s on a compact landscape screen without overlapping its controls', game => {
     const layout = challengeLayout(844, 390, game)
     expect(layout.promptY).toBe(125)
-    expect(layout.back.y).toBe(128)
+    expect(layout.back.y).toBe(140)
     expect(layout.replay.y).toBe(layout.back.y)
     for (const node of layout.nodes) {
       expect(node.y).toBeGreaterThan(layout.back.y + layout.radius)
@@ -45,12 +46,24 @@ describe('challengeLayout', () => {
     }
   })
 
+  it('keeps compact puzzle controls below the switcher with a top safe-area inset', () => {
+    const inset = { top: 20, right: 0, bottom: 0, left: 0 }
+    const layout = challengeLayout(844, 390, 'smash', inset)
+    expect(layout.replay.y).toBe(160)
+    expect(layout.replay.y - 32).toBeGreaterThan(inset.top + 38 + 28 * 1.15)
+  })
+
   it('respects a phone notch and home-indicator insets', () => {
     const inset = { top: 44, right: 13, bottom: 34, left: 7 }
     const layout = challengeLayout(390, 844, 'drawing', inset)
     expect(layout.back).toEqual({ x: 47, y: 196 })
     expect(layout.replay).toEqual({ x: 337, y: 196 })
     expect(layout.nodes[0].y).toBeGreaterThanOrEqual(inset.top + 230)
+    const card = cardRect(390, 844, SCRATCH_CARD_BOTTOM_INSET)
+    for (const perch of layout.perches) {
+      const hitRadius = layout.radius * 1.25
+      expect(perch.y + hitRadius <= card.y || perch.y - hitRadius >= card.y + card.height).toBe(true)
+    }
     for (const node of layout.nodes) {
       expect(node.x - layout.radius).toBeGreaterThan(inset.left)
       expect(node.x + layout.radius).toBeLessThan(390 - inset.right)
