@@ -428,3 +428,123 @@ describe('combo synth voices', () => {
     })
   })
 })
+
+class MockParam {
+  value = 0
+  setTargetAtTime = vi.fn()
+  setValueAtTime = vi.fn()
+  linearRampToValueAtTime = vi.fn()
+  exponentialRampToValueAtTime = vi.fn()
+}
+
+class MockRoomNode extends MockNode {
+  delayTime = new MockParam()
+  frequency = new MockParam()
+  gain = new MockParam()
+  type = ''
+  threshold = new MockParam()
+  knee = new MockParam()
+  ratio = new MockParam()
+  attack = new MockParam()
+  release = new MockParam()
+}
+
+/** A context with the room's nodes. `missing` names a factory to omit or break. */
+function roomContext(missing?: 'createDelay' | 'createBiquadFilter' | 'createDynamicsCompressor', mode: 'absent' | 'throws' = 'absent') {
+  const made: Record<string, MockRoomNode[]> = { comp: [], delay: [], filter: [], gain: [] }
+  class RoomContext extends MockAudioContext {
+    override createGain = vi.fn(() => {
+      const gain = new MockRoomNode()
+      made.gain.push(gain)
+      return gain as never
+    })
+    createDelay = vi.fn(() => { const n = new MockRoomNode(); made.delay.push(n); return n })
+    createBiquadFilter = vi.fn(() => { const n = new MockRoomNode(); made.filter.push(n); return n })
+    createDynamicsCompressor = vi.fn(() => { const n = new MockRoomNode(); made.comp.push(n); return n })
+    constructor() {
+      super()
+      if (!missing) return
+      if (mode === 'absent') (this as Record<string, unknown>)[missing] = undefined
+      else (this as Record<string, unknown>)[missing] = () => { throw new Error('unsupported') }
+    }
+  }
+  return { Ctor: RoomContext, made }
+}
+
+describe('soft room and limiter', () => {
+  beforeEach(() => { MockAudioContext.instances = [] })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('routes master through a limiter and a feedback delay send, not straight to the output', () => {
+    const { Ctor, made } = roomContext()
+    vi.stubGlobal('window', { AudioContext: Ctor })
+    const synth = new Synth()
+    synth.unlock()
+    const ctx = currentContext()
+    const master = made.gain[0]
+    const [comp] = made.comp
+    const [delayA, delayB] = made.delay
+    const [tone] = made.filter
+    const [feedback, wet] = made.gain.slice(1)
+    expect(master.gain.value).toBe(CONFIG.moods.daytime.audio.volume)
+    expect(master.connect).toHaveBeenCalledWith(comp)
+    expect(master.connect).toHaveBeenCalledWith(delayA)
+    expect(master.connect).not.toHaveBeenCalledWith(ctx.destination)
+    expect(comp.connect).toHaveBeenCalledWith(ctx.destination)
+    expect(delayA.connect).toHaveBeenCalledWith(tone)
+    expect(tone.connect).toHaveBeenCalledWith(delayB)
+    expect(delayB.connect).toHaveBeenCalledWith(feedback)
+    expect(feedback.connect).toHaveBeenCalledWith(delayA)
+    expect(wet.connect).toHaveBeenCalledWith(comp)
+    expect(delayA.delayTime.value).not.toBe(delayB.delayTime.value)
+    expect(tone.type).toBe('lowpass')
+    const room = CONFIG.moods.daytime.audio.room
+    expect(wet.gain.value).toBe(room.wet)
+    expect(feedback.gain.value).toBe(room.feedback)
+    expect(tone.frequency.value).toBe(room.toneHz)
+  })
+
+  it('leaves voice accounting alone: the tail adds no oscillators and the cap still holds', () => {
+    const { Ctor } = roomContext()
+    vi.stubGlobal('window', { AudioContext: Ctor })
+    const synth = new Synth()
+    for (let i = 0; i < CONFIG.limits.maxVoices + 4; i++) synth.play(i, 'blip')
+    expect(currentContext().oscs).toHaveLength(CONFIG.limits.maxVoices * 2)
+  })
+
+  it('ramps wet, feedback, tone and delay times smoothly on a mood change', () => {
+    const { Ctor, made } = roomContext()
+    vi.stubGlobal('window', { AudioContext: Ctor })
+    const synth = new Synth()
+    synth.unlock()
+    synth.setMood(CONFIG.moods.bedtime.audio)
+    const [delayA, delayB] = made.delay
+    const [tone] = made.filter
+    const [, feedback, wet] = [made.gain[0], ...made.gain.slice(1)]
+    const room = CONFIG.moods.bedtime.audio.room
+    expect(wet.gain.setTargetAtTime).toHaveBeenCalledWith(room.wet, 10, expect.any(Number))
+    expect(feedback.gain.setTargetAtTime).toHaveBeenCalledWith(room.feedback, 10, expect.any(Number))
+    expect(tone.frequency.setTargetAtTime).toHaveBeenCalledWith(room.toneHz, 10, expect.any(Number))
+    expect(delayA.delayTime.setTargetAtTime).toHaveBeenCalledWith(room.delayMs / 1000, 10, expect.any(Number))
+    expect(delayB.delayTime.setTargetAtTime.mock.calls[0][0]).toBeGreaterThan(room.delayMs / 1000)
+  })
+
+  it.each([
+    ['createDelay', 'absent'],
+    ['createBiquadFilter', 'absent'],
+    ['createDynamicsCompressor', 'absent'],
+    ['createDelay', 'throws'],
+    ['createBiquadFilter', 'throws'],
+    ['createDynamicsCompressor', 'throws'],
+  ] as const)('falls back to the dry path when %s is %s', (missing, mode) => {
+    const { Ctor, made } = roomContext(missing, mode)
+    vi.stubGlobal('window', { AudioContext: Ctor })
+    const synth = new Synth()
+    expect(() => synth.unlock()).not.toThrow()
+    const ctx = currentContext()
+    expect(made.gain[0].connect).toHaveBeenCalledWith(ctx.destination)
+    expect(() => synth.setMood(CONFIG.moods.bedtime.audio)).not.toThrow()
+    expect(() => synth.play(0)).not.toThrow()
+    expect(ctx.oscs).toHaveLength(2)
+  })
+})

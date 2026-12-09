@@ -137,6 +137,50 @@ export function buildTextures(scene: Phaser.Scene): void {
   g.fillCircle(104, 102, 6.5)
   g.generateTexture('iconDancer', SIZE, SIZE)
 
+  // A soft translucent bubble body, tinted per bubble: a faint fill that
+  // deepens toward the rim, and a crisp rim.
+  reset()
+  for (let i = 0; i < 6; i++) {
+    g.fillStyle(0xffffff, 0.05 + i * 0.012)
+    g.fillCircle(c, c, c - 6 - i * 3.2)
+  }
+  g.fillStyle(0xffffff, 0.12)
+  g.fillCircle(c, c, c - 6)
+  g.lineStyle(5, 0xffffff, 0.85)
+  g.strokeCircle(c, c, c - 6)
+  g.generateTexture('bubbleBody', SIZE, SIZE)
+
+  // The bubble's highlight, kept white so a tint never colours it: a bright
+  // arc top-left, a glint, and a faint reflection bottom-right.
+  reset()
+  g.lineStyle(9, 0xffffff, 0.9)
+  g.beginPath()
+  g.arc(c, c, c * 0.68, Math.PI * 1.08, Math.PI * 1.45, false)
+  g.strokePath()
+  g.fillStyle(0xffffff, 0.95)
+  g.fillCircle(c - c * 0.38, c - c * 0.5, 7)
+  g.fillCircle(c - c * 0.18, c - c * 0.64, 3.5)
+  g.lineStyle(6, 0xffffff, 0.4)
+  g.beginPath()
+  g.arc(c, c, c * 0.68, Math.PI * 0.1, Math.PI * 0.3, false)
+  g.strokePath()
+  g.generateTexture('bubbleShine', SIZE, SIZE)
+
+  // Three bubbles of different sizes: the picture on the child's bubbles button.
+  reset()
+  const iconBubble = (x: number, y: number, r: number) => {
+    g.fillStyle(0xffffff, 0.3)
+    g.fillCircle(x, y, r)
+    g.lineStyle(9, 0xffffff, 1)
+    g.strokeCircle(x, y, r)
+    g.fillStyle(0xffffff, 1)
+    g.fillCircle(x - r * 0.4, y - r * 0.45, Math.max(4, r * 0.14))
+  }
+  iconBubble(52, 76, 36)
+  iconBubble(92, 36, 22)
+  iconBubble(98, 96, 14)
+  g.generateTexture('iconBubbles', SIZE, SIZE)
+
   // Plain white, stretched over the whole drawing to fade it.
   reset()
   g.fillRect(0, 0, 4, 4)

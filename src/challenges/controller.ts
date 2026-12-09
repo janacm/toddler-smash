@@ -9,7 +9,7 @@ import { currentMood } from '../settings'
 import { playSmash, type SmashEvent, type ToyContext } from '../toys'
 import type { StrokeEvent } from '../toys/types'
 import { crossedNodes, challengeLayout, distanceToSegment, hit, moveNode, PERCH_NODES, type BoardLayout, type Point } from './layout'
-import { getPuzzle, type GameId, type Progression } from './model'
+import { getPuzzle, hasShapeChoices, type GameId, type Progression } from './model'
 import { textResolution } from '../textResolution'
 
 const SHAPES = ['circle', 'triangle', 'star'] as const
@@ -221,7 +221,7 @@ export class ChallengeController {
       this.draw()
       return virtual
     }
-    if (this.game === 'smash' || this.game === 'dance') {
+    if (hasShapeChoices(this.game)) {
       const i = layout.choices.findIndex((p) => hit(point, p, layout.radius * 1.3))
       this.answer(i)
       this.feedback(point)
@@ -481,7 +481,7 @@ export class ChallengeController {
               else { g.lineStyle(2, ink, 0.22); g.strokeCircle(p.x, p.y, 12) }
             }
           }
-          if (this.game === 'smash' || this.game === 'dance') for (let i = 0; i < 3; i++) {
+          if (hasShapeChoices(this.game)) for (let i = 0; i < 3; i++) {
             const isTarget = puzzleHint.active && i === hintTarget
             const p = {
               x: l.choices[i].x + (isTarget ? puzzleHint.shakeX * 6 * motionScale : 0),

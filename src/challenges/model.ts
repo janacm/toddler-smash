@@ -1,5 +1,15 @@
 /** Session-only discoveries. This module deliberately has no browser dependencies. */
-export type GameId = 'smash' | 'piano' | 'drawing' | 'dance'
+export const GAME_IDS = ['smash', 'piano', 'drawing', 'dance', 'bubbles'] as const
+export type GameId = (typeof GAME_IDS)[number]
+
+export function isGameId(name: string): name is GameId {
+  return (GAME_IDS as readonly string[]).includes(name)
+}
+
+/** Games whose puzzle choices are the three shapes (every game but Piano and Drawing). */
+export function hasShapeChoices(game: GameId): boolean {
+  return game !== 'piano' && game !== 'drawing'
+}
 
 export interface Progress {
   discovered: boolean
@@ -54,6 +64,14 @@ const PUZZLES: Record<GameId, readonly Puzzle[]> = {
     { kind: 'memory', prompt: [1, 0, 2], answer: [1, 0, 2], choices: shapes },
     { kind: 'memory', prompt: [0, 1, 2], answer: [0, 1, 2], choices: shapes },
   ],
+  bubbles: [
+    { kind: 'match', prompt: [1], answer: [1], choices: shapes },
+    { kind: 'match', prompt: [2], answer: [2], choices: shapes },
+    { kind: 'pattern', prompt: [0, 2, 0, 2], answer: [0, 2], choices: shapes },
+    { kind: 'pattern', prompt: [1, 0, 1, 0], answer: [1, 0], choices: shapes },
+    { kind: 'memory', prompt: [2, 0, 1], answer: [2, 0, 1], choices: shapes },
+    { kind: 'memory', prompt: [1, 2, 0], answer: [1, 2, 0], choices: shapes },
+  ],
 }
 
 /** Completed games retain their last puzzle for presentation; they cannot solve it again. */
@@ -66,10 +84,15 @@ function freshProgress(): Progress {
   return { discovered: false, entranceStep: 0, solved: 0, attempt: 0, view: 'free' }
 }
 
-export class Progression {
-  private games: Record<GameId, Progress> = {
-    smash: freshProgress(), piano: freshProgress(), drawing: freshProgress(), dance: freshProgress(),
+function freshGames(): Record<GameId, Progress> {
+  return {
+    smash: freshProgress(), piano: freshProgress(), drawing: freshProgress(),
+    dance: freshProgress(), bubbles: freshProgress(),
   }
+}
+
+export class Progression {
+  private games: Record<GameId, Progress> = freshGames()
 
   state(game: GameId): Readonly<Progress> {
     return this.games[game]
@@ -133,6 +156,6 @@ export class Progression {
   }
 
   reset(): void {
-    this.games = { smash: freshProgress(), piano: freshProgress(), drawing: freshProgress(), dance: freshProgress() }
+    this.games = freshGames()
   }
 }

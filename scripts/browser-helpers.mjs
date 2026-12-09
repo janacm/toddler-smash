@@ -58,3 +58,18 @@ export async function waitForRenderFrame(page) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)))
 }
 
+
+/**
+ * Bubbles are scenery containers at depth -60 (see `src/modes/bubbles.ts`), so a
+ * browser test can find them without a production debug API.
+ */
+export async function bubbleStates(page) {
+  return page.evaluate(() => window.__smashGame.scene.getScene('play').children.list
+    .filter((o) => o.type === 'Container' && o.depth === -60)
+    .map((o) => ({ x: o.x, y: o.y, visible: o.visible, alpha: o.alpha, scale: o.scale })))
+}
+
+/** Bubbles a finger can pop right now: on screen and not faded out. */
+export async function poppableBubbles(page) {
+  return (await bubbleStates(page)).filter((b) => b.visible && b.alpha >= 0.3 && b.scale >= 0.9)
+}

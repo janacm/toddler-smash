@@ -50,12 +50,14 @@ npm run test:rust  # desktop keyboard-lock rules (cargo test)
 away once the game loads. Then it mashes Smash in Daytime (`latest.png`), taps the child's piano
 button and plays it (`piano.png`), scribbles in Drawing (`drawing.png`, and
 `drawing-faded.png` 6s later), taps Dance and makes the human dancer move
-(`dance.png`), verifies the top-right **Parents** button ignores quick clicks,
+(`dance.png`), taps Bubbles, really pops a bubble with a click and a key, mashes,
+drags and checks popped bubbles return (`bubbles.png`), verifies the top-right **Parents** button ignores quick clicks,
 captures a mid-hold progress bar (`parent-button-hold.png`), and opens the
 Parents section with a real 3-second click-and-hold (`panel.png`), then
-switches to Bedtime + Smash, closes via Escape hold, and mashes again (`bedtime.png`). Then a 390×844
+switches to Bedtime + Smash, closes via Escape hold, and mashes again (`bedtime.png`),
+then pops Bubbles in Bedtime (`bedtime-bubbles.png`). Then a 390×844
 touch phone taps around (`mobile.png`), switches to piano (`mobile-piano.png`),
-draws with two fingers (`mobile-drawing.png`), dances (`mobile-dance.png`),
+draws with two fingers (`mobile-drawing.png`), dances (`mobile-dance.png`), pops bubbles with taps and a two-finger sweep (`mobile-bubbles.png`),
 opens the Parents section with a 3-second touch-and-hold on the top-right
 Parents button (`mobile-panel.png`), and closes it with a real two-finger
 corner hold. **Read the screenshots.** A
@@ -74,7 +76,7 @@ exits non-zero if the page logged any console error, so a green run means both
 "it looks like this" and "nothing threw."
 
 It also runs `scripts/progression-pass.mjs`: keyboard and touch discovery,
-all six authored puzzles and each reward in all four games, plus Bedtime
+all six authored puzzles and each reward in all five games, plus Bedtime
 Piano. Read `challenge-*.png`, `mobile-challenge-*.png` and
 `bedtime-challenge-piano-*.png`. That pass checks replay, wrong attempts,
 multi-touch rejection, game switching, resize, mood changes, New player and
@@ -126,6 +128,7 @@ src/
   scenes/PlayScene.ts  the only scene
   companion/
     thoughtBubbleLogic.ts  pure matching engine & target generator (unit-tested)
+    companionLayout.ts     pure companion position, shared with Bubbles' keep-clear zone (unit-tested)
     thoughtCompanion.ts    presentation: idle bob, backflip, eating, sparkles
   challenges/
     model.ts         session-only per-game discovery and six authored rounds
@@ -151,6 +154,8 @@ src/
     drawingMath.ts   pure stroke / brush / pitch helpers (unit-tested)
     dance.ts         articulated human dancer on a glowing stage
     danceLogic.ts    pure move selection, limb kinematics and poses (unit-tested)
+    bubbles.ts       persistent rising bubbles: tap, key (nearest) and drag pops
+    bubblesLogic.ts  pure bubble count, radii, hit tests, zones, placement, pitch (unit-tested)
   toys/
     types.ts         SmashEvent, Toy, ToyContext
     index.ts         TOYS registry (Smash's toys) + playSmash
@@ -185,6 +190,11 @@ without either knowing about the other.
   because the child needs to reach each with one tap. Then:
   1. Draw its button icon in `textures.ts` and set `icon`.
   2. Add a pass to `scripts/screenshot.mjs` (bump `MODE_COUNT`) and read it.
+     Add the id to `GAME_IDS` in `challenges/model.ts` (use `isGameId` and
+     `hasShapeChoices` there instead of `name === 'x' ||` chains) and to
+     `GAMES` in `scripts/progression-pass.mjs`. `switcherLayout.ts` keeps five
+     buttons at least 48 px across on a 320 px phone; check that a sixth still
+     fits before adding one.
   3. Update `docs/grown-ups.md` (key table, Games, corner buttons), the
      README's sub-game list, and `docs/requirements.md`.
   4. Browser and home-screen installs switch automatically after the new
@@ -200,6 +210,19 @@ The child can switch sub-game with the corner buttons, but not mood, so
 Bedtime stays Bedtime. Sub-game switching is pointer-only on purpose: a
 keyboard shortcut would be mashed constantly. `C` in the panel hides the
 buttons.
+
+Bubbles are persistent scenery built in `enter` (so `scene.add` is allowed
+there), at depth -60 so they drift behind the companion, tray and switcher. They
+fade out before reaching the keep-clear zones in `bubblesLogic.ts`, which read
+the companion's position from the shared `companion/companionLayout.ts`, so
+moving the companion moves the zone. A popped bubble regrows within about a
+second in the lower screen, so a mashed field stays populated; a bubble that
+drifts off the top re-enters from the bottom and is skipped by keys and taps
+(`isOnScreen`) until its centre is visible. Entering a puzzle refills any
+popped bubbles so the dimmed backdrop is never empty.
+Every per-press effect (droplets, rings, hopping pictures, baby bubbles, puffs)
+still goes through `ctx.pool`. Browser tests find bubbles through
+`bubbleStates` in `scripts/browser-helpers.mjs`, not a production debug API.
 
 ### Hidden progression
 
@@ -274,6 +297,11 @@ Breaking these breaks the actual requirement, so don't "clean them up":
   outside the scale will make thirty simultaneous presses dissonant. Synth
   methods (`play`, `playArpeggio`, `playWarmChord`, `playCue`) remain strictly
   consonant and scale-derived.
+- **The synth's room is not a voice.** `Synth.unlock` routes `master → limiter
+  (DynamicsCompressor) → destination` with a feedback-delay send. It holds no
+  oscillators, so voice accounting must not touch it. If any of its nodes is
+  missing or throws, the synth silently keeps the dry path. Keep `feedback`
+  below 0.6 so the tail always dies out.
 - **Respect `maxVoices`.** Uncapped oscillators clip into distortion under
   mashing. Even during peak combo celebrations, the warm chord is four voices
   and respects the voice cap.
@@ -428,11 +456,13 @@ certificate store import and Microsoft Trusted Signing via
 | "more things on screen" | `config.ts` → `limits.maxSprites` |
 | "more / fewer animal visits" | `config.ts` → `moods.*.animalSpawnWeight` |
 | "quieter / different sound" | `config.ts` → `moods.*.audio` |
+| "more / less echo, a bigger or darker room" | `config.ts` → `moods.*.audio.room` (`wet`, `delayMs`, `feedback` below 0.6, `toneHz`), `audio.ts` |
 | "different colours" | `config.ts` → `moods.*.palette` |
 | "bedtime should be darker / slower" | `config.ts` → `moods.bedtime` |
 | "a new sub-game" | new file in `src/modes/` |
 | "the piano should do X" | `src/modes/piano.ts` |
 | "the dancer should do X" | `src/modes/dance.ts`, `src/modes/danceLogic.ts` |
+| "bubbles should do X" (count, size, speed, pop effects, golden bubble) | `config.ts` → `bubbles`, `src/modes/bubbles.ts`, `src/modes/bubblesLogic.ts` |
 | "thicker brush / drawing fades slower" | `config.ts` → `drawing` |
 | "new effect when you press a key" | new file in `src/toys/` |
 | "letters should do X" | `src/toys/letterPop.ts` |

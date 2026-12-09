@@ -19,6 +19,7 @@ Every option in the menu is also a button you can tap. On a keyboard:
 | **2** | Piano game |
 | **3** | Drawing game |
 | **4** | Dance game |
+| **5** | Bubbles game |
 | **G** | Level guide: see full text explainers for all 6 levels & powers |
 | **E** | Toggle on-screen text explainers on or off |
 | **D** | Daytime mood |
@@ -83,10 +84,22 @@ leads the dancer to lean and reach toward it. Key shortcuts (**J** jump, **D**
 disco, **S** spin, **W** wave, **C** clap, **R** robot, **K** kick, **B** boogie,
 plus **1–7**) trigger specific signature moves.
 
+**Bubbles.** Big, soft, see-through bubbles with a little picture inside (a
+star, heart, triangle, square, circle or ring) float slowly up the screen and
+sway. A tap or click pops the bubble under it, and the picture hops out and
+drifts away. Any key pops the bubble nearest to where that key sits on the
+keyboard, so a child who can't aim a pointer can still mash and pop something
+every time; if every bubble has just been popped, the key blows a small puff
+instead. Dragging a finger pops every bubble it sweeps through. A tap that
+misses still ripples and plays a soft note. Bigger bubbles sound lower, and an
+occasional golden bubble gives a bigger shower of stars and a warm chord. Popped
+bubbles return from the bottom. Bubbles fade out before reaching the corner
+buttons, so they never get in the way of them.
+
 **The thought-bubble companion.** A sweet little baby dinosaur sits in the
 top-left corner with a soft thought bubble showing a picture: a shape or animal
 in Smash, a note or animal key in Piano, a colour in Drawing, or a shape or
-colour in Dance. If the child happens to match it, the companion does a joyful
+colour in Dance and in Bubbles (the picture inside a bubble, or its colour). If the child happens to match it, the companion does a joyful
 backflip, eats the icon, and showers sparkles with a happy chime. If they ignore
 it, nothing happens: there are no timers, no scores, and no sad faces, and the
 thought quietly changes on its own after a while.
@@ -126,6 +139,7 @@ Each game has three tiers, with two puzzles in each tier:
 | Piano | Copy two notes | Copy three notes | Copy four notes | Each played note can receive a quiet echo |
 | Drawing | Connect a straight path | Follow a bent path | Close a shape | Paint mirrored rainbow strokes and stickers |
 | Dance | Match a silhouette | Continue an alternating pattern | Remember three moves | Two synchronized backup dancers join the stage |
+| Bubbles | Match a shape | Continue an alternating pattern | Remember three shapes | Every pop releases three small baby bubbles |
 
 Watch and listen to the demonstration, or start playing immediately. The
 curved-arrow picture replays it. An incorrect answer quietly restarts the
@@ -173,7 +187,7 @@ Grown-ups can also inspect the full level breakdown directly from the
 grown-up menu:
 - Tap **Level Guide (all 6 levels)** (or press **G**) to view an aesthetic card
   listing every tier, level goal, and creative power for Smash, Piano,
-  Drawing, and Dance.
+  Drawing, Dance, and Bubbles.
 - Toggle **Explainers on screen** (or press **E**) if you prefer a purely
   text-free screen for toddlers.
 
@@ -193,7 +207,7 @@ Bedtime.
 
 With the corner buttons on (the default), each game has its own round picture
 button in the top-right corner: a star for Smash, a little piano for Piano, a
-crayon for Drawing, and a dancing figure for Dance. Tapping or clicking one
+crayon for Drawing, and a dancing figure for Dance, and three bubbles for Bubbles. Tapping or clicking one
 switches games; the current game's button is the bigger one. Games aren't
 inside each other, so every game is always one tap away.
 
