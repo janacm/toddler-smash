@@ -54,7 +54,12 @@ No app can block these, on purpose, so the computer can't be held hostage:
   screen, which is harmless; log back in and the game is still running.
 - **The power button** and Touch ID on any computer.
 - **Touchpad gestures.** Turn them off before playtime; see the
-  [grown-up guide](grown-ups.md#before-you-hand-over-the-computer).
+  [grown-up guide](grown-ups.md#before-you-hand-over-the-computer). On macOS,
+  `NSApplicationPresentationOptions` has no flag for Mission Control or Spaces
+  swipes, and the Dock recognizes multi-finger trackpad gestures directly from
+  raw HID multitouch frames rather than standard `CGEventTap` keyboard/system
+  events (even `NSEventTypeGesture` at `kCGSessionEventTap` cannot reliably
+  intercept them).
 
 ## If you get stuck
 

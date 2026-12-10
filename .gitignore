@@ -7,3 +7,5 @@ src-tauri/gen/
 .netlify/
 *.local
 .DS_Store
+.playwright-mcp/
+other-game-inspo/
