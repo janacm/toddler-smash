@@ -84,7 +84,7 @@ developmental rubrics, pacing benchmarks, and session logging template.
 
 | # | Requirement | Where | Checked by |
 | --- | --- | --- | --- |
-| W1 | Plays in a desktop browser. Browser shortcuts that don't need a modifier (F5, Tab, Space, quick-find, right-click) are swallowed. | `input.ts` | `input.test.ts` |
+| W1 | Plays in a desktop browser. Browser shortcuts that don't need a modifier (F5, Tab, Space, quick-find, right-click) are swallowed. Pointer input calls `window.focus()` so embedded iframes regain keyboard focus after clicking outside them. | `input.ts` | `input.test.ts` |
 | W2 | Plays on phones and tablets: touch, notch-safe layout, readable sizes, no pinch-zoom or scroll. | `safeArea.ts`, `index.html` | `mobile*.png` |
 | W3 | Can be added to the home screen and plays full screen and offline. | `vite.config.ts` (PWA) | review |
 | W4 | Online browser and home-screen players automatically update after a complete release installs. Check on launch, foreground return, restored navigation, reconnect, and every 60 seconds while visible. Reload once per release, including during play; preserve grown-up settings, reset session progress and drawing. Offline or failed downloads retain the last complete game and retry later. | `webUpdates.ts`, `updates.ts`, `vite.config.ts` | `updates.test.ts`, `npm run test:updates` (legacy migration, repeated releases, lifecycle checks, failed downloads, offline startup, no reload loops) |

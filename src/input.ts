@@ -120,6 +120,9 @@ export function installInput(canvasParent: HTMLElement, hooks: InputHooks): () =
 
   const onPointer = (ev: PointerEvent) => {
     ev.preventDefault()
+    // Calling preventDefault() on pointerdown suppresses the browser's default
+    // focus transfer into an embedded iframe after clicking outside it.
+    window.focus?.()
     const point = { x: ev.clientX, y: ev.clientY }
     if (hooks.isParentButton?.(point)) {
       if (buttonHoldPointerId === null) {

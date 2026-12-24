@@ -230,6 +230,16 @@ describe('pointer', () => {
     expect(smashes()).toEqual([expect.objectContaining({ x: 120, y: 340, char: '', source: 'pointer', pointerId: 3 })])
   })
 
+  it('focuses the window on pointerdown so embedded iframes regain keyboard focus', () => {
+    const focusSpy = vi.spyOn(window, 'focus').mockImplementation(() => {})
+    try {
+      pointer('pointerdown', 7, 100, 120, parent)
+      expect(focusSpy).toHaveBeenCalledOnce()
+    } finally {
+      focusSpy.mockRestore()
+    }
+  })
+
   it('streams moves and the lift for a finger that is down', () => {
     pointer('pointerdown', 1, 10, 10, parent)
     pointer('pointermove', 1, 20, 30)

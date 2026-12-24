@@ -311,6 +311,10 @@ Breaking these breaks the actual requirement, so don't "clean them up":
   spawn strictly through `ctx.pool`.
 - **Ignore `ev.repeat` in keydown.** A held key fires ~30x/sec; a forearm on the
   keyboard should produce one burst per key, then quiet.
+- **Call `window.focus()` in `onPointer` (`src/input.ts`).** Calling
+  `ev.preventDefault()` on `pointerdown` suppresses the browser's default focus
+  transfer, so without `window.focus?.()` clicking back into an embedded iframe
+  (such as `janac.me/games/toddler-smash`) leaves keyboard focus outside.
 - **No new scenes, menus, or modal states** without a way out that a
   non-reader can find. The Parents section (hold the top-right **Parents** button
   for 3s, hold Escape 3s, or hold the top-left and bottom-right corners 3s on
